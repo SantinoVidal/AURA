@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(title="AURA API", version="0.1.0",
               description="Business Intelligence Consultant and Business-to-Technology Translation.")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
+app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 class DiscoveryInput(BaseModel):
