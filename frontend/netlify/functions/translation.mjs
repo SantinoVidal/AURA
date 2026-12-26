@@ -124,7 +124,7 @@ thinkingConfig: { thinkingLevel: "MINIMAL" },
           responseJsonSchema: responseSchema
         }
       }),
-      signal: AbortSignal.timeout(50000)
+      signal: AbortSignal.timeout(24000)
     });
   } catch (error) {
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
