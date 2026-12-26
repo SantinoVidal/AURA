@@ -118,7 +118,8 @@ export const handler = async (event) => {
         }],
         generationConfig: {
           temperature: 0.25,
-          maxOutputTokens: 3500,
+          maxOutputTokens: 1800,
+thinkingConfig: { thinkingLevel: "MINIMAL" },
           responseMimeType: "application/json",
           responseJsonSchema: responseSchema
         }
