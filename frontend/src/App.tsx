@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Activity,ArrowRight,BarChart3,BriefcaseBusiness,Check,CircleHelp,Database,Layers3,Lightbulb,Menu,MessageSquareText,ShieldCheck,Sparkles,Target} from 'lucide-react';
-const API=import.meta.env.VITE_API_URL||'http://localhost:8000';
+const API=import.meta.env.VITE_API_URL||(import.meta.env.DEV?'http://localhost:8000':'');
 export default function App(){
  const [page,setPage]=useState('Inicio'),[company,setCompany]=useState('Northwind Retail'),[industry,setIndustry]=useState('Retail & commerce'),[challenge,setChallenge]=useState('Las ventas están creciendo, pero el margen de rentabilidad viene disminuyendo durante los últimos dos trimestres.'),[outcome,setOutcome]=useState('Comprender qué provoca la caída del margen y encontrar oportunidades para recuperarlo.'),[loading,setLoading]=useState(false),[error,setError]=useState(''),[result,setResult]=useState<any>(null);
  async function run(){setLoading(true);setError('');try{const r=await fetch(API+'/api/v1/translation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company_name:company,industry,challenge,desired_outcome:outcome})});if(!r.ok)throw new Error('No se pudo generar el borrador.');setResult(await r.json())}catch(e){setError(e instanceof Error?e.message:'Error inesperado')}finally{setLoading(false)}}
