@@ -23,4 +23,4 @@ jobs:
 
       - name: Run serverless security tests
         working-directory: frontend
-        run: node --test netlify/functions/security.test.mjs
+        run: node --test tests/security.test.mjs
