@@ -1069,21 +1069,23 @@ export default function App() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <aside className="sidebar aura-sidebar">
         <div className="brand">
           <b>A</b>
           <span><strong>AURA</strong><small>BUSINESS INTELLIGENCE</small></span>
         </div>
 
-        <label>CONSULTANT WORKSPACE</label>
+        <div className="aura-nav-caption">ESPACIO DE TRABAJO</div>
 
+        <nav className="aura-navigation" aria-label="Navegación principal">
         {nav.map(([n, I]) => (
-          <button key={n} className={page === n ? 'active' : ''} onClick={() => setPage(n)}>
+          <button key={n} className={`aura-nav-item ${page === n ? 'active' : ''}`} onClick={() => setPage(n)}>
             <I size={18} />{n}
           </button>
         ))}
+        </nav>
 
-        <div className="profile"><ShieldCheck size={15} />Entorno privado</div>
+        <div className="profile aura-private-label"><ShieldCheck size={15} /><span>Entorno privado</span><small>DATOS PROTEGIDOS</small></div>
 
         <div style={{ padding: 15, borderTop: '1px solid #35434d', marginTop: 15 }}>
           <small style={{ display: 'block', color: '#9eabb3', marginBottom: 8 }}>SESIÓN ACTIVA</small>
@@ -1094,13 +1096,13 @@ export default function App() {
         </div>
       </aside>
 
-      <main>
-        <header>
-          <span>Workspace / {page}</span>
-          <span className="status"><i />SISTEMA DISPONIBLE</span>
+      <main className="aura-main">
+        <header className="aura-topbar">
+          <div className="aura-breadcrumb"><span>WORKSPACE</span><i>/</i><b>{page}</b></div>
+          <div className="aura-topbar-right"><span className="status"><i />Sistema disponible</span><span className="aura-user-chip">{(user.email || 'A').slice(0,1).toUpperCase()}</span></div>
         </header>
 
-        <section key={page} className="content page-transition">
+        <section key={page} className="content aura-page page-transition">
 
           {page === 'Inicio' && (
             <>
@@ -1108,7 +1110,7 @@ export default function App() {
               <h1>Convertí desafíos en <em>decisiones.</em></h1>
               <p className="lead">Una plataforma de consultoría que conecta las necesidades empresariales con soluciones basadas en datos y tecnología.</p>
 
-              <div className="hero">
+              <div className="hero aura-home-hero">
                 <div>
                   <small><Sparkles size={14} /> BUSINESS-TO-TECHNOLOGY TRANSLATION</small>
                   <h2>Del problema empresarial<br />a una solución concreta.</h2>
@@ -1123,7 +1125,7 @@ export default function App() {
               </div>
 
               <h2 className="section-title">Estado de tu consultoría</h2>
-              <div className="steps">
+              <div className="steps aura-metrics">
                 <article><FileText /><small>TOTAL</small><h3>{diagnoses.length}</h3><p>Diagnósticos registrados</p></article>
                 <article><Activity /><small>PENDIENTES</small><h3>{pending.length}</h3><p>En revisión o corrección</p></article>
                 <article><CheckCircle2 /><small>APROBADOS</small><h3>{approved.length}</h3><p>En tu cartera de aprobados</p></article>
@@ -1152,9 +1154,9 @@ export default function App() {
 
               {historyLoading ? <div className="panel"><div className="skeleton" /><div className="skeleton" /></div> :
                 diagnoses.length === 0 ? <Empty icon={FileText} title="Tu historial está vacío" text="Cuando generes tu primer diagnóstico, aparecerá acá." /> :
-                  <div style={{ display: 'grid', gap: 14 }}>
+                  <div className="aura-record-grid" style={{ display: 'grid', gap: 14 }}>
                     {diagnoses.map(item => (
-                      <article className="panel" key={item.id}>
+                      <article className="panel aura-record-card" key={item.id}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                           <div>
                             <small>{item.industry || 'Industria no especificada'}</small>
@@ -1220,7 +1222,7 @@ export default function App() {
 
               {error && <p className="error" role="alert">{error}</p>}
 
-              <div className="steps" style={{ marginTop: 25 }}>
+              <div className="steps aura-metrics" style={{ marginTop: 25 }}>
                 <article>
                   <Users />
                   <small>CLIENTES</small>
@@ -1282,13 +1284,13 @@ export default function App() {
                 clients.length === 0 ? (
                   <Empty icon={Users} title="Todavía no hay clientes" text="Registrá tu primer cliente para empezar a organizar tu cartera." />
                 ) : (
-                  <div style={{ display: 'grid', gap: 14 }}>
+                  <div className="aura-client-grid" style={{ display: 'grid', gap: 14 }}>
                     {clients.map(client => {
                       const clientProjects = projects.filter(p => p.client_id === client.id);
                       const clientDiagnoses = diagnoses.filter(d => d.client_id === client.id);
 
                       return (
-                        <article className="panel" key={client.id}>
+                        <article className="panel aura-client-card" key={client.id}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                             <div>
                               <small>{client.industry || 'Industria no especificada'}</small>
@@ -1382,9 +1384,9 @@ export default function App() {
               {projects.length === 0 ? (
                 <Empty icon={FolderKanban} title="Todavía no hay proyectos" text="Creá un proyecto y, si corresponde, vinculalo con uno de tus clientes." />
               ) : (
-                <div style={{ display: 'grid', gap: 14 }}>
+                <div className="aura-project-grid" style={{ display: 'grid', gap: 14 }}>
                   {projects.map(project => (
-                    <article className="panel" key={project.id}>
+                    <article className="panel aura-project-card" key={project.id}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                         <div>
                           <small>PROYECTO</small>
@@ -1418,8 +1420,8 @@ export default function App() {
 
               {!result && (
                 <div className="columns">
-                  <section className="panel">
-                    <small>ETAPA 01 / DESCUBRIMIENTO</small>
+                  <section className="panel aura-diagnosis-form">
+                    <div className="aura-form-step"><span>01</span><div><small>ETAPA 01 / DESCUBRIMIENTO</small><b>Definición del contexto</b></div></div>
                     <h2>Contexto empresarial</h2>
                     <label>Empresa o proyecto
                       <input value={company} onChange={e => setCompany(e.target.value)} />
@@ -1443,7 +1445,7 @@ export default function App() {
                     </button>
                   </section>
 
-                  <section className="explain">
+                  <section className="explain aura-method-card">
                     <Layers3 />
                     <small>BUSINESS-TO-TECHNOLOGY</small>
                     <h2>El puente entre lo que el negocio necesita y lo que la tecnología puede resolver.</h2>
@@ -1467,7 +1469,7 @@ export default function App() {
               )}
 
               {result && (
-                <section ref={resultRef} className="panel results">
+                <section ref={resultRef} className="panel results aura-diagnosis-result">
                   {reviewStatus === 'approved' && !editing ? (
                     <div style={{ textAlign: 'center', padding: '35px 15px' }}>
                       <div style={{ width: 64, height: 64, borderRadius: '50%', margin: '0 auto 20px', display: 'grid', placeItems: 'center', background: '#e1f1e8', color: '#24734b' }}>
