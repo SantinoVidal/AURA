@@ -1165,3 +1165,110 @@ main.aura-main { margin-left:272px;min-width:0; }
 }
 .aura-approved-card>button { margin-top:8px; }
 .aura-result-section-icon { color:#0c7288;flex:0 0 auto; }
+
+
+/* AURA 3.0 — structural product redesign */
+.aura-dashboard{display:grid;gap:25px;max-width:1440px;margin:0 auto}
+.aura-dashboard-welcome{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:5px 0 21px;border-bottom:1px solid #dce8eb}
+.aura-dashboard-welcome h1{margin:8px 0 4px;font:800 clamp(30px,3vw,39px)/1.15 Manrope,sans-serif;letter-spacing:-1.4px;color:#103049}
+.aura-dashboard-welcome p{margin:0;color:#718994;font-size:14px}
+.aura-overline{display:block;color:#0c7288;font:750 9px 'DM Mono',monospace;letter-spacing:1.2px}
+.aura-dashboard-primary{display:inline-flex;align-items:center;gap:9px;min-height:48px!important;padding:0 19px!important;white-space:nowrap}
+.aura-dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.aura-stat-card{display:flex;align-items:center;gap:15px;min-width:0;padding:19px;border:1px solid #dce8eb;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(16,48,73,.035)}
+.aura-stat-icon{width:44px;height:44px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;background:#e9f6f5;color:#0c7288}
+.aura-stat-card>div{display:grid;gap:3px;min-width:0}
+.aura-stat-card small{color:#718994;font:750 9px 'DM Mono',monospace;letter-spacing:.8px}
+.aura-stat-card strong{color:#103049;font:800 29px/1.05 Manrope}
+.aura-stat-card>div>span{color:#80939b;font-size:10px}
+.aura-dashboard-main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:19px;align-items:start}
+.aura-dashboard-section,.aura-shortcuts{min-width:0;padding:23px;border:1px solid #dce8eb;border-radius:17px;background:#fff;box-shadow:0 7px 22px rgba(16,48,73,.035)}
+.aura-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+.aura-section-heading h2{margin:5px 0 0;color:#103049;font:800 19px Manrope}
+.aura-text-action{display:inline-flex;align-items:center;gap:7px;border:0!important;background:transparent!important;color:#0c7288!important;font-size:11px!important;white-space:nowrap}
+.aura-recent-list{display:grid}
+.aura-recent-item{width:100%;min-height:72px;display:flex;align-items:center;gap:13px;padding:12px 2px;border:0!important;border-bottom:1px solid #edf2f3!important;border-radius:0!important;background:transparent!important;text-align:left;box-shadow:none!important}
+.aura-recent-item:last-child{border-bottom:0!important}
+.aura-recent-file{width:39px;height:39px;flex:0 0 auto;display:grid;place-items:center;border-radius:11px;background:#eff7f7;color:#0c7288}
+.aura-recent-copy{display:grid;gap:5px;min-width:0;flex:1}
+.aura-recent-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#183d50;font-size:13px}
+.aura-recent-copy small{color:#82959d;font-size:10px}
+.aura-state{flex:0 0 auto;padding:6px 9px;border-radius:99px;background:#f1f5f6;color:#627985;font-size:9px;font-weight:750}
+.aura-state-approved{background:#eaf7f1;color:#27765b}
+.aura-state-pending{background:#fff6e9;color:#9b6d2e}
+.aura-state-corrections_requested{background:#fff0ed;color:#a9574d}
+.aura-recent-arrow{flex:0 0 auto;color:#9aafb6}
+.aura-recent-item:hover .aura-recent-arrow{color:#09a7ad}
+.aura-dashboard-rail{display:grid;gap:15px}
+.aura-start-card{display:grid;justify-items:start;gap:11px;padding:23px;border-radius:17px;background:linear-gradient(145deg,#103049,#0e4d64);color:white;box-shadow:0 12px 28px rgba(16,48,73,.14)}
+.aura-start-icon{width:43px;height:43px;display:grid;place-items:center;border:1px solid #ffffff2b;border-radius:13px;background:#ffffff12;color:#04ead0}
+.aura-start-card .aura-overline{color:#7ee9df}
+.aura-start-card h2{margin:0;color:white;font:800 21px/1.25 Manrope;letter-spacing:-.5px}
+.aura-start-card p{margin:0;color:#c0d5dc;font-size:12px;line-height:1.6}
+.aura-start-card .primary{display:inline-flex;align-items:center;gap:8px;margin-top:4px;border-color:#04ead0!important;background:#04ead0!important;color:#103049!important;box-shadow:none!important}
+.aura-shortcuts{display:grid;gap:3px;padding:19px}
+.aura-shortcuts .aura-overline{margin:0 0 6px}
+.aura-shortcuts button{width:100%;min-height:47px;display:flex;align-items:center;gap:10px;padding:0 3px;border:0!important;border-top:1px solid #edf2f3!important;border-radius:0!important;background:transparent!important;color:#315465!important;text-align:left;font-size:11px!important;box-shadow:none!important}
+.aura-shortcuts button svg:first-child{color:#0c7288}
+.aura-shortcuts button svg:last-child{margin-left:auto;color:#9aafb6}
+.aura-dashboard-empty{display:flex;align-items:center;gap:14px;padding:23px 3px}
+.aura-dashboard-empty>span{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:#eff7f7;color:#0c7288}
+.aura-dashboard-empty>div{flex:1}
+.aura-dashboard-empty b{color:#183d50;font-size:13px}
+.aura-dashboard-empty p{margin:4px 0 0;color:#82959d;font-size:11px}
+.aura-dashboard-empty button{display:inline-flex;align-items:center;gap:6px;border:0!important;background:transparent!important;color:#0c7288!important}
+.aura-recent-skeleton{height:61px;margin:7px 0;border-radius:10px;background:linear-gradient(90deg,#f0f5f6 25%,#fafcfc 50%,#f0f5f6 75%);background-size:200% 100%;animation:shine 1.4s infinite}
+.aura-page>.eyebrow{margin-bottom:8px}
+.aura-page>.lead{max-width:680px;margin-top:9px}
+.aura-page>.columns{gap:20px}
+.aura-record-grid,.aura-client-grid,.aura-project-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px!important}
+.aura-record-card,.aura-approved-card,.aura-client-card,.aura-project-card{height:100%;display:flex;flex-direction:column;gap:10px;padding:22px!important;border:1px solid #dce8eb!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 18px rgba(16,48,73,.035)!important}
+.aura-record-card>div:first-child,.aura-approved-card>div:first-child,.aura-client-card>div:first-child,.aura-project-card>div:first-child{align-items:center!important}
+.aura-record-card h3,.aura-approved-card h3,.aura-client-card h3,.aura-project-card h3{font-size:16px!important}
+.aura-record-card>p,.aura-approved-card>p,.aura-client-card>p,.aura-project-card>p{margin:0;color:#718994;font-size:11px;line-height:1.6}
+.aura-record-card>button,.aura-approved-card>button{align-self:flex-start;margin-top:auto}
+.aura-client-card>div[style*="border-top"],.aura-project-card>div[style*="border-top"]{border-color:#e7eff1!important}
+.aura-page .panel{border-color:#dce8eb}
+.aura-page .panel h2{color:#103049}
+.aura-page .panel label{color:#315465}
+.aura-page .panel input,.aura-page .panel textarea,.aura-page .panel select{min-height:47px;border-radius:10px}
+.aura-page .columns>.panel,.aura-page .columns>.explain{padding:27px;border-radius:17px}
+.aura-analysis .aura-upload-card{display:grid;gap:14px}
+.aura-analysis .aura-analysis-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+.aura-analysis .aura-analysis-heading>div{max-width:680px}
+.aura-analysis .aura-analysis-heading h1{margin:0 0 7px;color:#103049}
+.aura-analysis .aura-analysis-heading p{margin:0;color:#718994}
+.aura-analysis .aura-dropzone{min-height:205px}
+.aura-analysis .aura-analysis-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:1050px){
+ .aura-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .aura-dashboard-main{grid-template-columns:minmax(0,1.25fr) minmax(240px,.8fr)}
+ .aura-record-grid,.aura-client-grid,.aura-project-grid{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ .aura-dashboard{gap:17px}
+ .aura-dashboard-welcome{align-items:flex-start;flex-direction:column}
+ .aura-dashboard-primary{width:100%;justify-content:center}
+ .aura-dashboard-main{grid-template-columns:1fr}
+ .aura-dashboard-section{padding:17px}
+ .aura-dashboard-rail{grid-template-columns:1fr}
+ .aura-stat-card{padding:14px;gap:10px}
+ .aura-stat-icon{width:38px;height:38px}
+ .aura-stat-card strong{font-size:25px}
+ .aura-recent-item{gap:9px}
+ .aura-state{font-size:8px;padding:5px 7px}
+ .aura-dashboard-empty{align-items:flex-start;flex-wrap:wrap}
+ .aura-dashboard-empty button{margin-left:56px}
+ .aura-analysis .aura-analysis-heading{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:420px){
+ .aura-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .aura-stat-card{align-items:flex-start;flex-direction:column;padding:12px}
+ .aura-stat-card strong{font-size:23px}
+ .aura-recent-copy small{font-size:9px}
+ .aura-state{max-width:88px;white-space:normal;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+ .aura-recent-skeleton{animation:none}
+ .aura-recent-item,.aura-dashboard button{transition:none!important}
+}
