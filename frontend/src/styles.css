@@ -41,3 +41,60 @@ main:not(.login-shell):not(.auth-loading){margin-left:252px;min-width:0}header{h
 .aura-analysis [class~="uppercase"]{text-transform:uppercase}
 .aura-analysis [class~="tracking-widest"]{letter-spacing:.12em}
 @media(max-width:760px){.aura-analysis [class~="md:grid-cols-2"],.aura-analysis [class~="md:grid-cols-3"],.aura-analysis [class~="md:grid-cols-4"]{grid-template-columns:minmax(0,1fr)}.aura-analysis [class~="md:col-span-2"]{grid-column:auto}}
+
+
+/* AURA motion system: restrained, purposeful and accessible */
+@keyframes aura-page-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .content.page-transition {
+    animation: aura-page-enter 220ms cubic-bezier(.2,.75,.25,1) both;
+  }
+
+  .sidebar > button,
+  .primary,
+  .login-google,
+  .panel button:not(.primary),
+  .content button:not(.primary),
+  .aura-analysis button {
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      transform 160ms ease;
+  }
+
+  .sidebar > button:hover:not(.active) {
+    transform: translateX(2px);
+  }
+
+  .panel,
+  .requirement,
+  .steps article,
+  .aura-analysis [class*="rounded-"] {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .panel:has(button:hover),
+  .requirement:has(button:hover) {
+    border-color: #d3dfd0;
+  }
+}
+
+/* Blur is reserved for the existing sticky navigation surface.
+   No backdrop filters are added to data-heavy cards or charts. */
+header {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content.page-transition {
+    animation: none !important;
+    transform: none !important;
+  }
+}
