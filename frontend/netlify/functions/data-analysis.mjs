@@ -352,7 +352,7 @@ export const handler = async (event) => {
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: systemInstruction }]
+          parts: [{ text: `${systemInstruction}\n\nOUTPUT LANGUAGE REQUIREMENT: Write every human-readable value in the JSON response, including the disclaimer, entirely in ${payload.language === 'en' ? 'English' : 'Latin American Spanish'}. Keep all JSON property names and enum values exactly as specified. Do not translate identifiers, column names, source data, or schema keys.` }]
         },
         contents: [
           {
