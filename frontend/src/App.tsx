@@ -1100,7 +1100,7 @@ export default function App() {
           <span className="status"><i />SISTEMA DISPONIBLE</span>
         </header>
 
-        <section className="content">
+        <section key={page} className="content page-transition">
 
           {page === 'Inicio' && (
             <>
