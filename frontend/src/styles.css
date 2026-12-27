@@ -1144,3 +1144,14 @@ main.aura-main { margin-left:272px;min-width:0; }
   .aura-modal-actions { flex-direction:column-reverse; }
   .aura-modal-actions button { width:100%;justify-content:center; }
 }
+
+.aura-topbar-logout {
+  width:37px;height:37px;min-height:37px!important;padding:0;
+  display:grid;place-items:center;border:1px solid #dce8eb;border-radius:11px;
+  background:#fff;color:#456878;
+}
+.aura-topbar-logout:hover { border-color:#09a7ad;background:#eff9f8;color:#103049; }
+@media(max-width:640px) {
+  .aura-topbar-right { gap:9px; }
+  .aura-topbar-logout { width:32px;height:32px;min-height:32px!important; }
+}
