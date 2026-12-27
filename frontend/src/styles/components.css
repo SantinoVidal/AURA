@@ -298,3 +298,44 @@ input[type='checkbox'] { accent-color: var(--blue-structural); }
 .meter-track div { background: linear-gradient(90deg, var(--blue-structural), var(--blue-accent)); }
 .cell-actions .btn.btn-icon:hover:not(:disabled) { border-color: var(--blue-accent); background: rgb(118 151 228 / .12); }
 .cell-actions .btn.btn-icon:focus-visible { outline-color: rgb(118 151 228 / .5); }
+
+
+/* AURA · controles de icono: tamaño visual y área táctil consistentes */
+.btn.btn-icon,
+.btn.btn-icon.btn-compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex: 0 0 44px;
+}
+.btn.btn-icon > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.1;
+}
+.dialog-box > header .dialog-close {
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  flex: 0 0 46px;
+  border: 1px solid #e0e7f0;
+  border-radius: 12px;
+  color: var(--navy);
+  background: #f4f7fb;
+}
+.dialog-box > header .dialog-close:hover:not(:disabled) {
+  border-color: var(--blue-accent);
+  color: var(--blue-structural);
+  background: #edf2fc;
+}
+.dialog-box > header .dialog-close > svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 2.2;
+}
