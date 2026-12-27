@@ -86,8 +86,8 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
     <>
       <PageHeader title={diagnosis.company_name}
         back={<Link className="link back" to="/diagnosticos"><ArrowLeft size={16} aria-hidden />{tr('Diagnósticos')}</Link>}
-        description={<><Badge tone={status.tone}>{status.label}</Badge> {diagnosis.industry} · Creado el {formatDate(diagnosis.created_at, language === 'en' ? 'en-US' : 'es-AR')}
-          {approved && ` · Aprobado el ${formatDate(diagnosis.approved_at, language === 'en' ? 'en-US' : 'es-AR')}`}</>}
+        description={<><Badge tone={status.tone}>{status.label}</Badge> {diagnosis.industry} · {language === 'en' ? 'Created on' : 'Creado el'} {formatDate(diagnosis.created_at, language === 'en' ? 'en-US' : 'es-AR')}
+          {approved && ` · ${language === 'en' ? 'Approved on' : 'Aprobado el'} ${formatDate(diagnosis.approved_at, language === 'en' ? 'en-US' : 'es-AR')}`}</>}
         actions={<>
           <Button variant="tertiary" icon={History} onClick={() => { setShowVersions(true); refreshVersions(); }}>{tr('Versiones')}</Button>
           <Button icon={Pencil} onClick={startEditing}>{tr('Editar')}</Button>
@@ -106,7 +106,7 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
       <div className="detail">
         <div>
           <Report result={result} />
-          <p className="muted">{result.disclaimer || 'Este diagnóstico requiere revisión y aprobación del consultor.'}</p>
+          <p className="muted">{result.disclaimer || (language === 'en' ? 'This diagnosis requires review and approval by the consultant.' : 'Este diagnóstico requiere revisión y aprobación del consultor.')}</p>
         </div>
         <aside>
           <nav className="toc" aria-label={tr("Secciones del diagnóstico")}>
@@ -139,9 +139,9 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
             : !versions.length ? <p>{tr('No hay versiones registradas.')}</p>
             : <ol className="timeline">{versions.map(v => (
               <li key={v.id}>
-                <b>Versión {v.version_number}: {ACTIONS[v.action] || 'Edición o restauración'}</b>
+                <b>{language === 'en' ? 'Version' : 'Versión'} {v.version_number}: {tr(ACTIONS[v.action] || 'Edición o restauración')}</b>
                 <small>{new Date(v.created_at).toLocaleString(language === 'en' ? 'en-US' : 'es-AR')}</small>
-                <p className="pre">{v.notes || 'Sin observaciones.'}</p>
+                <p className="pre">{v.notes || tr('Sin observaciones.')}</p>
                 <Button compact icon={RotateCcw} disabled={!!busy} onClick={() => restoreVersion(v)}>{tr('Restaurar')}</Button>
               </li>
             ))}</ol>}
