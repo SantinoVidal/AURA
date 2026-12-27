@@ -159,7 +159,7 @@ export const handler = async (event) => {
   try {
     if (
       typeof event.body !== "string" ||
-      event.body.length > MAX_BODY_SIZE
+      Buffer.byteLength(event.body, "utf8") > MAX_BODY_SIZE
     ) {
       return jsonResponse(413, {
         error: "Los datos enviados superan el límite permitido."
