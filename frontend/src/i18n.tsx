@@ -67,8 +67,45 @@ const messages = {
   }
 } as const;
 
+const englishText: Record<string, string> = {
+  'Clientes':'Clients','Proyectos':'Projects','Diagnósticos':'Diagnostics','Cartera de aprobados':'Approved portfolio',
+  'Datos y análisis':'Data & analysis','Privacidad y cuenta':'Privacy & account','Nuevo diagnóstico':'New diagnosis',
+  'Nuevo cliente':'New client','Nuevo proyecto':'New project','Buscar':'Search','Estado':'Status','Todos':'All',
+  'Cliente':'Client','Proyecto':'Project','Empresa':'Company','Contacto':'Contact','Acciones':'Actions',
+  'Sin cliente':'No client','Sin proyecto':'No project','Sin correo':'No email','Sin fecha':'No date',
+  'Sin resultados':'No results','Cancelar':'Cancel','Guardar':'Save','Eliminar':'Delete','Editar':'Edit',
+  'Aprobar':'Approve','Pendiente':'Pending','Aprobado':'Approved','Correcciones solicitadas':'Corrections requested',
+  'Editado, pendiente':'Edited, pending','Activo':'Active','Finalizado':'Completed','Archivado':'Archived',
+  'Cargando':'Loading','Reintentar':'Try again','Notas':'Notes','Descripción':'Description',
+  'Vista previa':'Preview','Calidad':'Quality','Estadísticas':'Statistics','Análisis IA':'AI analysis',
+  'Archivo actual':'Current file','Historial':'History','Cargar otro archivo':'Upload another file',
+  'Historial de análisis':'Analysis history','Actualizar':'Refresh','Abrir':'Open',
+  'Seleccioná o arrastrá un archivo':'Select or drag a file','Quitar':'Remove','Explorador de datos':'Data explorer',
+  'Fila':'Row','Vacío':'Empty','Análisis asistido por Gemini':'Gemini-assisted analysis',
+  'Ejecutar análisis':'Run analysis','Analizando':'Analyzing','Guardar en el historial':'Save to history',
+  'Nombre del análisis':'Analysis name','Informe':'Report','Filas':'Rows','Columnas':'Columns',
+  'Valores faltantes':'Missing values','Duplicados exactos':'Exact duplicates',
+  'Completitud por columna':'Completeness by column','Hallazgos y validación automática':'Findings and automatic validation',
+  'Resumen ejecutivo':'Executive summary','Hallazgos principales':'Key findings','Recomendaciones':'Recommendations',
+  'Patrones identificados':'Identified patterns','Anomalías detectadas':'Detected anomalies',
+  'Calidad de los datos':'Data quality','Oportunidades':'Opportunities','Limitaciones':'Limitations',
+  'Próximos pasos':'Next steps','Prioridad alta':'High priority','Revisar':'Review','Informativo':'Informational',
+  'Filas afectadas':'Affected rows','No identificadas':'Not identified','Evidencia':'Evidence',
+  'Impacto':'Impact','Acción recomendada':'Recommended action','Mínimo':'Minimum','Máximo':'Maximum',
+  'Promedio':'Average','Mediana':'Median','Suma':'Sum','Reintentar':'Try again',
+  'Nuevo cliente':'New client','Nuevo proyecto':'New project','Editar cliente':'Edit client','Editar proyecto':'Edit project',
+  'Nombre de la empresa o cliente':'Company or client name','Industria o sector':'Industry or sector',
+  'Correo electrónico':'Email address','Guardar cliente':'Save client','Nombre del proyecto':'Project name',
+  'Cliente asociado':'Associated client','Guardar proyecto':'Save project','Contexto empresarial':'Business context',
+  'Empresa o proyecto':'Company or project','¿Qué problema enfrenta?':'What problem are you facing?',
+  '¿Qué resultado busca?':'What outcome are you looking for?','Generar diagnóstico':'Generate diagnosis',
+  'Qué vas a recibir':'What you will receive','Problema estructurado':'Structured problem',
+  'Preguntas y datos':'Questions and data','Propuesta por etapas':'Phased proposal','Revisión humana':'Human review',
+  'Cancelar':'Cancel','Guardar':'Save','Eliminar definitivamente':'Delete permanently',
+  'Exportar mis datos':'Export my data','Descargar mis datos':'Download my data','Eliminar cuenta y datos':'Delete account and data'
+};
 type MessageKey = keyof typeof messages.es;
-type I18nValue = { language: Language; setLanguage: (language: Language) => void; t: (key: MessageKey) => string };
+type I18nValue = { language: Language; setLanguage: (language: Language) => void; t: (key: MessageKey) => string; tr: (text: string) => string };
 const I18nContext = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -82,7 +119,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = language;
   }, [language]);
   const value = useMemo<I18nValue>(() => ({
-    language, setLanguage, t: (key) => messages[language][key]
+    language, setLanguage, t: (key) => messages[language][key], tr: (value) => language === 'en' ? (englishText[value] || value) : value
   }), [language]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
