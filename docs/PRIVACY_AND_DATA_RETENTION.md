@@ -1,0 +1,55 @@
+# AURA — privacidad, seguridad y retención de datos
+
+## Alcance y estado
+Este documento define una política técnica inicial para AURA. No sustituye una política legal publicada ni una revisión profesional conforme a la Ley 25.326 de Argentina y las normas aplicables. Antes de abrir el servicio a terceros, completar la identidad del responsable, domicilio/canal de contacto, proveedores, transferencias internacionales y mecanismo de ejercicio de derechos.
+
+## Datos tratados
+AURA puede procesar:
+- Datos de cuenta administrados por Supabase Auth.
+- Datos de clientes, proyectos, diagnósticos, versiones e historial que el usuario decide guardar.
+- Archivos o muestras que el usuario carga para análisis.
+- Contenido enviado a Google Gemini para generar resultados, únicamente cuando el usuario ejecuta una función de IA.
+- Metadatos técnicos mínimos de seguridad (identificador de usuario, hash HMAC de IP, contador y ventana de rate limit).
+
+No enviar contraseñas, claves API ni secretos en formularios o archivos. No utilizar datos personales sensibles salvo que exista una necesidad legítima, base legal y controles específicos.
+
+## Finalidad y minimización
+Los datos se usan para autenticar al usuario, prestar las funciones de AURA, guardar el trabajo solicitado, prevenir abuso, mantener la seguridad y diagnosticar fallos. Enviar a proveedores externos solamente el contenido necesario para completar la operación solicitada. No incluir tokens de sesión ni claves secretas en prompts.
+
+## Proveedores y transferencias
+- Supabase: autenticación, base de datos y persistencia.
+- Netlify: alojamiento y ejecución de funciones.
+- Google Gemini: procesamiento de texto/datos enviado para las funciones de IA.
+Verificar y documentar las condiciones contractuales, regiones de procesamiento, retención, subprocesadores y transferencias internacionales de cada proveedor antes de comercializar AURA.
+
+## Retención propuesta
+La retención debe configurarse y comunicarse antes del lanzamiento:
+- Datos operativos guardados por el usuario (clientes, proyectos, diagnósticos y análisis): mientras la cuenta esté activa o hasta que el usuario los elimine; establecer un período de eliminación posterior al cierre de cuenta.
+- Historial de seguridad con hashes de IP: máximo 48 horas.
+- Logs técnicos: evitar contenido de archivos, prompts, tokens o respuestas completas; definir un máximo de 30 días en el proveedor.
+- Backups: sujetarse al ciclo de expiración del proveedor y documentarse.
+No se ejecuta borrado automático de registros empresariales en esta entrega para evitar pérdida irreversible de trabajo. El SQL de mantenimiento permite purgar exclusivamente hashes de IP antiguos.
+
+## Derechos y solicitudes
+Implementar un canal visible para acceso, rectificación, actualización y eliminación de datos, además de un procedimiento para cerrar la cuenta y eliminar los datos asociados. Verificar que las solicitudes cubran tablas, archivos de Storage, logs y copias de seguridad dentro de los límites del proveedor.
+
+## Seguridad
+- HTTPS y cabeceras de seguridad en el sitio.
+- Claves Gemini solo en variables de entorno del backend.
+- Supabase anon key solo en frontend; su seguridad depende de RLS.
+- Verificación de sesión en las funciones de IA.
+- Límites por usuario y por IP antes de llamar a Gemini.
+- No almacenar direcciones IP sin procesar: se guarda HMAC-SHA256 con secreto del servidor.
+- Respuestas de IA y datos privados con Cache-Control: no-store.
+- Revisar periódicamente RLS, grants, RPC SECURITY DEFINER y políticas de Storage con el script de auditoría.
+
+## Incidentes
+Ante sospecha de exposición: revocar/rotar secretos afectados, bloquear la ruta o función comprometida, preservar logs mínimos, evaluar alcance y obligaciones de notificación, informar a usuarios afectados cuando corresponda y documentar medidas correctivas.
+
+## Pendientes antes de lanzamiento público
+1. Completar los datos legales del responsable y publicar política/terminos.
+2. Confirmar regiones, acuerdos y retención de Supabase, Netlify y Google.
+3. Ejecutar el SQL de auditoría y revisar buckets/policies/grants.
+4. Implementar flujo de exportación y eliminación de cuenta/datos.
+5. Configurar y verificar el borrado diario de hashes IP (48 h).
+6. Realizar prueba de aislamiento entre dos usuarios y revisión de seguridad independiente.
