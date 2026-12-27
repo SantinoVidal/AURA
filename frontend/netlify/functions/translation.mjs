@@ -285,6 +285,8 @@ export const handler = async (event) => {
 
   const accessToken = tokenMatch[1];
 
+  let authenticatedUser;
+
   try {
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       method: "GET",
@@ -302,7 +304,7 @@ export const handler = async (event) => {
       });
     }
 
-    const authenticatedUser = await authResponse.json();
+    authenticatedUser = await authResponse.json();
 
     if (
       !authenticatedUser ||
@@ -378,11 +380,12 @@ export const handler = async (event) => {
       {
         method: "POST",
         headers: {
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${accessToken}`,
+          apikey: supabaseServiceRoleKey,
+          Authorization: `Bearer ${supabaseServiceRoleKey}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          p_user_id: authenticatedUser.id,
           p_max_requests: 10,
           p_window_seconds: 600
         }),
