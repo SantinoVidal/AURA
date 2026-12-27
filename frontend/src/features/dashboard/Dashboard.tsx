@@ -49,7 +49,7 @@ export default function Dashboard() {
                   return (
                     <li key={item.id}>
                       <Link to={`/diagnosticos/${item.id}`} className="list-row">
-                        <span><b>{item.company_name}</b><small>{clientName(item.client_id)} · {formatDate(item.created_at)}</small></span>
+                        <span><b>{item.company_name}</b><small>{clientName(item.client_id)} · {formatDate(item.created_at, language === 'en' ? 'en-US' : 'es-AR')}</small></span>
                         <Badge tone={status.tone}>{status.label}</Badge>
                       </Link>
                     </li>
