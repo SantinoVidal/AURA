@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { handler as dataAnalysisHandler } from "../netlify/functions/data-analysis.mjs";
 import { handler as translationHandler } from "../netlify/functions/translation.mjs";
+import { handler as deleteAccountHandler } from "../netlify/functions/delete-account.mjs";
 
 const originalEnv = {
   SUPABASE_URL: process.env.SUPABASE_URL,
@@ -302,4 +303,65 @@ test("translation: falla cerrado ante una respuesta malformada del límite por I
     const response = await translationHandler(req);
     assert.equal(response.statusCode, 503);
   } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("account deletion: rejects methods other than POST", async () => {
+  const response = await deleteAccountHandler({ httpMethod: "GET", headers: {}, body: "" });
+  assert.equal(response.statusCode, 405);
+});
+
+test("account deletion: rejects a session that is not recently authenticated", async () => {
+  const originalFetch = globalThis.fetch;
+  process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
+  process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+  const payload = Buffer.from(JSON.stringify({ auth_time: Math.floor(Date.now() / 1000) - 3600 })).toString("base64url");
+  const token = "e30." + payload + ".signature";
+  globalThis.fetch = async () => jsonResponse(200, { id: "user-test-id" });
+  try {
+    const response = await deleteAccountHandler({
+      httpMethod: "POST",
+      headers: { origin: "https://aura-bi-consultant.netlify.app", authorization: "Bearer " + token },
+      body: JSON.stringify({ confirmation: "ELIMINAR" })
+    });
+    assert.equal(response.statusCode, 403);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment();
+  }
+});
+
+test("account deletion: removes the authenticated user only after explicit confirmation and IP limit", async () => {
+  const originalFetch = globalThis.fetch;
+  process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
+  process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+  const payload = Buffer.from(JSON.stringify({ auth_time: Math.floor(Date.now() / 1000) })).toString("base64url");
+  const token = "e30." + payload + ".signature";
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    if (String(url).endsWith("/auth/v1/user")) return jsonResponse(200, { id: "user-test-id" });
+    if (String(url).endsWith("/rpc/consume_ip_rate_limit")) {
+      return jsonResponse(200, [{ allowed: true, remaining: 4, reset_at: new Date(Date.now() + 3600000).toISOString() }]);
+    }
+    if (String(url).includes("/auth/v1/admin/users/user-test-id")) return jsonResponse(200, { id: "user-test-id" });
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await deleteAccountHandler({
+      httpMethod: "POST",
+      headers: {
+        origin: "https://aura-bi-consultant.netlify.app",
+        authorization: "Bearer " + token,
+        "x-nf-client-connection-ip": "203.0.113.20"
+      },
+      body: JSON.stringify({ confirmation: "ELIMINAR" })
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(calls.some(call => call.url.includes("/auth/v1/admin/users/user-test-id")), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment();
+  }
 });
