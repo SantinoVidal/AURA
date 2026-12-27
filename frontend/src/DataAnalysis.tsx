@@ -38,12 +38,34 @@ type ColumnProfile = {
   categories?: { value: string; count: number }[];
 };
 
+type Finding = {
+  title: string;
+  description: string;
+  evidence: string;
+  importance: string;
+};
+
+type Recommendation = {
+  title: string;
+  description: string;
+  priority: string;
+};
+
 type AnalysisResult = {
+  executive_summary?: string;
   summary?: string;
+  key_findings?: Finding[];
   insights?: string[];
   patterns?: string[];
-  recommendations?: string[];
+  anomalies?: string[];
+  data_quality?: string[];
+  opportunities?: string[];
+  recommendations?: (Recommendation | string)[];
   limitations?: string[];
+  next_steps?: string[];
+  ai_provider?: string;
+  ai_model?: string;
+  disclaimer?: string;
   [key: string]: unknown;
 };
 
@@ -164,6 +186,7 @@ function profileData(rows: DataRow[]): ColumnProfile[] {
       };
     } else if (type === 'Texto / categoría') {
       const counts = new Map<string, number>();
+
       present.forEach(value => {
         const key = String(value);
         counts.set(key, (counts.get(key) || 0) + 1);
@@ -189,10 +212,22 @@ function downloadFile(content: string, fileName: string, type: string) {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
+
   link.href = url;
   link.download = fileName;
   link.click();
+
   URL.revokeObjectURL(url);
+}
+
+function priorityLabel(value: unknown): string {
+  if (value === 'high') return 'Alta';
+  if (value === 'medium') return 'Media';
+  return 'Baja';
+}
+
+function safeArray(value: unknown): any[] {
+  return Array.isArray(value) ? value : [];
 }
 
 export default function DataAnalysis({ user }: Props) {
@@ -240,6 +275,7 @@ export default function DataAnalysis({ user }: Props) {
     if (!search.trim()) return rows;
 
     const query = search.toLowerCase();
+
     return rows.filter(row =>
       Object.values(row).some(value =>
         String(value ?? '').toLowerCase().includes(query)
@@ -270,19 +306,23 @@ export default function DataAnalysis({ user }: Props) {
 
     setLoadingHistory(true);
 
-    const { data, error } = await supabase
-      .from('data_analyses')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
+    try {
+      const { data, error } = await supabase
+        .from('data_analyses')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
 
-    if (error) {
-      console.error(error);
-    } else {
-      setHistory(data || []);
+      if (error) {
+        console.error(error);
+      } else {
+        setHistory(data || []);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingHistory(false);
     }
-
-    setLoadingHistory(false);
   }
 
   async function handleFile(file?: File) {
@@ -303,6 +343,7 @@ export default function DataAnalysis({ user }: Props) {
 
     try {
       const extension = file.name.split('.').pop()?.toLowerCase() || '';
+
       setFileName(file.name);
       setFileType(extension);
 
@@ -358,6 +399,7 @@ export default function DataAnalysis({ user }: Props) {
     if (!workbook) return;
 
     const sheet = workbook.Sheets[name];
+
     const parsed = XLSX.utils.sheet_to_json<DataRow>(sheet, {
       defval: ''
     });
@@ -369,7 +411,10 @@ export default function DataAnalysis({ user }: Props) {
   }
 
   async function runAnalysis() {
-    if (!rows.length) return;
+    if (!rows.length) {
+      setError('Primero tenés que cargar un archivo con datos.');
+      return;
+    }
 
     setLoadingAnalysis(true);
     setError('');
@@ -377,7 +422,13 @@ export default function DataAnalysis({ user }: Props) {
     setAnalysis(null);
 
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError) {
+        throw new Error('No se pudo verificar tu sesión.');
+      }
+
       const token = sessionData.session?.access_token;
 
       if (!token) {
@@ -385,6 +436,7 @@ export default function DataAnalysis({ user }: Props) {
       }
 
       const sample = rows.slice(0, 100);
+
       const response = await fetch('/.netlify/functions/data-analysis', {
         method: 'POST',
         headers: {
@@ -400,74 +452,102 @@ export default function DataAnalysis({ user }: Props) {
         })
       });
 
-      const result = await response.json();
+      let result: any;
 
-      if (!response.ok) {
-        throw new Error(result.error || 'No se pudo completar el análisis.');
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('El servidor devolvió una respuesta que no se pudo interpretar.');
       }
 
-      setAnalysis(result.analysis || result);
+      if (!response.ok) {
+        throw new Error(result?.error || 'No se pudo completar el análisis.');
+      }
+
+      const receivedAnalysis = result.analysis || result;
+
+      if (
+        !receivedAnalysis ||
+        typeof receivedAnalysis !== 'object' ||
+        Array.isArray(receivedAnalysis)
+      ) {
+        throw new Error('La IA devolvió un resultado con formato incorrecto.');
+      }
+
+      setAnalysis(receivedAnalysis);
       setActiveTab('Análisis IA');
       setMessage('Análisis generado correctamente.');
     } catch (err: any) {
-      setError(err.message || 'Ocurrió un error al analizar los datos.');
+      console.error('Error en análisis AURA:', err);
+      setError(err?.message || 'Ocurrió un error al analizar los datos.');
     } finally {
       setLoadingAnalysis(false);
     }
   }
 
   async function saveAnalysis() {
-    if (!rows.length || !user?.id) return;
+    if (!rows.length || !user?.id) {
+      setError('No hay datos o no se pudo identificar tu usuario.');
+      return;
+    }
 
     setSaving(true);
     setError('');
     setMessage('');
 
-    const payload = {
-      user_id: user.id,
-      name: analysisName.trim() || fileName,
-      file_name: fileName,
-      file_type: fileType,
-      row_count: rows.length,
-      column_count: columns.length,
-      analysis: {
-        result: analysis,
-        profiles,
-        missingTotal,
-        duplicateCount,
-        sample: rows.slice(0, 100)
+    try {
+      const payload = {
+        user_id: user.id,
+        name: analysisName.trim() || fileName,
+        file_name: fileName,
+        file_type: fileType,
+        row_count: rows.length,
+        column_count: columns.length,
+        analysis: {
+          result: analysis,
+          profiles,
+          missingTotal,
+          duplicateCount,
+          sample: rows.slice(0, 100)
+        }
+      };
+
+      const { error } = await supabase
+        .from('data_analyses')
+        .insert(payload);
+
+      if (error) {
+        throw new Error(error.message);
       }
-    };
 
-    const { error } = await supabase
-      .from('data_analyses')
-      .insert(payload);
-
-    if (error) {
-      setError(`No se pudo guardar: ${error.message}`);
-    } else {
       setMessage('Análisis guardado en tu historial.');
       await loadHistory();
+    } catch (err: any) {
+      setError(`No se pudo guardar: ${err?.message || 'Error desconocido.'}`);
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
   }
 
   async function deleteHistoryItem(id: string) {
     const confirmed = window.confirm('¿Querés eliminar este análisis del historial?');
+
     if (!confirmed) return;
 
-    const { error } = await supabase
-      .from('data_analyses')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', user.id);
+    try {
+      const { error } = await supabase
+        .from('data_analyses')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user.id);
 
-    if (error) {
-      setError('No se pudo eliminar el análisis.');
-    } else {
+      if (error) throw error;
+
       setHistory(current => current.filter(item => item.id !== id));
       setMessage('Análisis eliminado.');
+    } catch (err) {
+      console.error(err);
+      setError('No se pudo eliminar el análisis.');
     }
   }
 
@@ -501,27 +581,36 @@ export default function DataAnalysis({ user }: Props) {
 
     const content = [
       columns.map(escapeCSV).join(','),
-      ...rows.map(row => columns.map(column => escapeCSV(row[column])).join(','))
+      ...rows.map(row =>
+        columns.map(column => escapeCSV(row[column])).join(',')
+      )
     ].join('\n');
 
-    downloadFile('\uFEFF' + content, 'datos_exportados.csv', 'text/csv;charset=utf-8');
+    downloadFile(
+      '\uFEFF' + content,
+      'datos_exportados.csv',
+      'text/csv;charset=utf-8'
+    );
   }
 
   function exportReport() {
     if (!rows.length) return;
 
+    const findings = safeArray(analysis?.key_findings);
+    const recommendations = safeArray(analysis?.recommendations);
+
     const report = [
-      `INFORME DE ANÁLISIS DE DATOS`,
+      'INFORME DE ANÁLISIS DE DATOS - AURA',
       `Archivo: ${fileName}`,
       `Fecha: ${new Date().toLocaleString('es-AR')}`,
       '',
-      `RESUMEN`,
+      'RESUMEN DE LOS DATOS',
       `Filas: ${rows.length}`,
       `Columnas: ${columns.length}`,
       `Valores faltantes: ${missingTotal}`,
       `Filas duplicadas: ${duplicateCount}`,
       '',
-      `PERFIL DE COLUMNAS`,
+      'PERFIL DE COLUMNAS',
       ...profiles.map(profile =>
         `${profile.name} | Tipo: ${profile.type} | Faltantes: ${profile.missing} | Valores únicos: ${profile.unique}` +
         (profile.numeric
@@ -529,25 +618,74 @@ export default function DataAnalysis({ user }: Props) {
           : '')
       ),
       '',
-      `ANÁLISIS DE IA`,
-      analysis?.summary || 'No se ejecutó un análisis con IA.',
+      'RESUMEN EJECUTIVO',
+      String(analysis?.executive_summary || analysis?.summary || 'No se ejecutó un análisis con IA.'),
       '',
-      ...(analysis?.insights || []).map(item => `- ${item}`),
+      'HALLAZGOS PRINCIPALES',
+      ...findings.map((item: any, index: number) =>
+        `${index + 1}. ${item?.title || 'Hallazgo'}\n${item?.description || ''}\nEvidencia: ${item?.evidence || 'No especificada'}\nImportancia: ${priorityLabel(item?.importance)}`
+      ),
       '',
-      `PATRONES`,
-      ...(analysis?.patterns || []).map(item => `- ${item}`),
+      'PATRONES IDENTIFICADOS',
+      ...safeArray(analysis?.patterns).map((item: any) =>
+        `- ${typeof item === 'string' ? item : JSON.stringify(item)}`
+      ),
       '',
-      `RECOMENDACIONES`,
-      ...(analysis?.recommendations || []).map(item => `- ${item}`),
+      'ANOMALÍAS DETECTADAS',
+      ...safeArray(analysis?.anomalies).map((item: any) =>
+        `- ${typeof item === 'string' ? item : JSON.stringify(item)}`
+      ),
       '',
-      `LIMITACIONES`,
-      ...(analysis?.limitations || []).map(item => `- ${item}`)
+      'CALIDAD DE LOS DATOS',
+      ...safeArray(analysis?.data_quality).map((item: any) =>
+        `- ${typeof item === 'string' ? item : JSON.stringify(item)}`
+      ),
+      '',
+      'OPORTUNIDADES',
+      ...safeArray(analysis?.opportunities).map((item: any) =>
+        `- ${typeof item === 'string' ? item : JSON.stringify(item)}`
+      ),
+      '',
+      'RECOMENDACIONES',
+      ...recommendations.map((item: any, index: number) =>
+        `${index + 1}. ${typeof item === 'string' ? item : item?.title || 'Recomendación'}\n${typeof item === 'string' ? '' : item?.description || ''}\nPrioridad: ${typeof item === 'string' ? 'No especificada' : priorityLabel(item?.priority)}`
+      ),
+      '',
+      'LIMITACIONES',
+      ...safeArray(analysis?.limitations).map((item: any) =>
+        `- ${typeof item === 'string' ? item : JSON.stringify(item)}`
+      ),
+      '',
+      'PRÓXIMOS PASOS',
+      ...safeArray(analysis?.next_steps).map((item: any) =>
+        `- ${typeof item === 'string' ? item : JSON.stringify(item)}`
+      ),
+      '',
+      String(analysis?.disclaimer || 'Análisis generado mediante IA. Validá los resultados antes de tomar decisiones empresariales.')
     ].join('\n');
 
-    downloadFile(report, 'informe_aura.txt', 'text/plain;charset=utf-8');
+    downloadFile(
+      report,
+      'informe_aura.txt',
+      'text/plain;charset=utf-8'
+    );
   }
 
-  const tabs = ['Vista previa', 'Calidad', 'Estadísticas', 'Análisis IA'];
+  const tabs = [
+    'Vista previa',
+    'Calidad',
+    'Estadísticas',
+    'Análisis IA'
+  ];
+
+  const analysisSections = [
+    { key: 'patterns', title: 'Patrones identificados', icon: '📊' },
+    { key: 'anomalies', title: 'Anomalías detectadas', icon: '⚠️' },
+    { key: 'data_quality', title: 'Calidad de los datos', icon: '🔎' },
+    { key: 'opportunities', title: 'Oportunidades identificadas', icon: '💡' },
+    { key: 'limitations', title: 'Limitaciones del análisis', icon: '📌' },
+    { key: 'next_steps', title: 'Próximos pasos', icon: '🚀' }
+  ];
 
   return (
     <div className="space-y-6 text-slate-100">
@@ -559,9 +697,11 @@ export default function DataAnalysis({ user }: Props) {
               AURA · Data Intelligence
             </span>
           </div>
+
           <h1 className="text-2xl md:text-3xl font-bold">
             Datos y análisis
           </h1>
+
           <p className="text-sm text-slate-400 mt-2">
             Explorá, evaluá y analizá tus datos con asistencia de inteligencia artificial.
           </p>
@@ -579,7 +719,7 @@ export default function DataAnalysis({ user }: Props) {
       {error && (
         <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
           <AlertCircle size={18} className="shrink-0 mt-0.5" />
-          {error}
+          <span>{error}</span>
           <button onClick={() => setError('')} className="ml-auto">
             <X size={16} />
           </button>
@@ -589,7 +729,7 @@ export default function DataAnalysis({ user }: Props) {
       {message && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
           <CheckCircle2 size={18} />
-          {message}
+          <span>{message}</span>
           <button onClick={() => setMessage('')} className="ml-auto">
             <X size={16} />
           </button>
@@ -641,6 +781,7 @@ export default function DataAnalysis({ user }: Props) {
                 </p>
               </div>
             </div>
+
             {sheets.length > 1 && (
               <select
                 value={selectedSheet}
@@ -652,14 +793,18 @@ export default function DataAnalysis({ user }: Props) {
                 ))}
               </select>
             )}
+
             <button
               onClick={() => {
                 setRows([]);
                 setFileName('');
+                setFileType('');
                 setAnalysis(null);
                 setWorkbook(null);
                 setSheets([]);
+                setSelectedSheet('');
                 setMessage('');
+                setError('');
               }}
               className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-red-400"
               title="Quitar archivo"
@@ -715,6 +860,7 @@ export default function DataAnalysis({ user }: Props) {
               >
                 <Download size={15} /> CSV
               </button>
+
               <button
                 onClick={exportReport}
                 className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"
@@ -733,6 +879,7 @@ export default function DataAnalysis({ user }: Props) {
                     Mostrando {filteredRows.length} de {rows.length} registros
                   </p>
                 </div>
+
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
@@ -755,12 +902,15 @@ export default function DataAnalysis({ user }: Props) {
                       ))}
                     </tr>
                   </thead>
+
                   <tbody>
                     {filteredRows.slice(0, 200).map((row, index) => (
                       <tr key={index} className="border-b border-slate-800/60 hover:bg-slate-800/40">
                         {columns.map(column => (
                           <td key={column} className="max-w-[240px] truncate px-4 py-3 text-slate-400">
-                            {String(row[column] ?? '') || <span className="text-slate-600 italic">Vacío</span>}
+                            {String(row[column] ?? '') || (
+                              <span className="text-slate-600 italic">Vacío</span>
+                            )}
                           </td>
                         ))}
                       </tr>
@@ -768,6 +918,7 @@ export default function DataAnalysis({ user }: Props) {
                   </tbody>
                 </table>
               </div>
+
               {filteredRows.length > 200 && (
                 <p className="p-3 text-center text-xs text-slate-500">
                   Vista limitada a 200 filas para mejorar el rendimiento.
@@ -792,6 +943,7 @@ export default function DataAnalysis({ user }: Props) {
                       : '0'}%
                   </p>
                 </div>
+
                 <div className="rounded-xl bg-slate-950 p-4">
                   <p className="text-xs text-slate-400">Registros duplicados</p>
                   <p className="text-2xl font-bold mt-2">{duplicateCount}</p>
@@ -812,12 +964,14 @@ export default function DataAnalysis({ user }: Props) {
                           {profile.missing} faltantes · {formatNumber(completeness)}% completo
                         </span>
                       </div>
+
                       <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                         <div
                           className="h-full rounded-full bg-violet-500"
                           style={{ width: `${completeness}%` }}
                         />
                       </div>
+
                       <p className="text-xs text-slate-500 mt-2">
                         Tipo detectado: {profile.type} · {profile.unique} valores únicos
                       </p>
@@ -861,12 +1015,14 @@ export default function DataAnalysis({ user }: Props) {
                     <div className="space-y-3">
                       {profile.categories.map(category => {
                         const max = profile.categories?.[0]?.count || 1;
+
                         return (
                           <div key={category.value}>
                             <div className="flex justify-between gap-3 text-xs mb-1">
                               <span className="truncate text-slate-300">{category.value}</span>
                               <span className="text-slate-500">{category.count}</span>
                             </div>
+
                             <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                               <div
                                 className="h-full rounded-full bg-cyan-500"
@@ -896,6 +1052,7 @@ export default function DataAnalysis({ user }: Props) {
                   <div className="rounded-xl bg-violet-500/15 p-3 text-violet-400">
                     <Sparkles size={22} />
                   </div>
+
                   <div>
                     <h2 className="font-semibold">Inteligencia artificial</h2>
                     <p className="text-xs text-slate-500">
@@ -937,39 +1094,142 @@ export default function DataAnalysis({ user }: Props) {
               )}
 
               {analysis && (
-                <div className="space-y-5">
-                  {analysis.summary && (
-                    <section className="rounded-xl bg-slate-950 p-4">
-                      <h3 className="font-semibold mb-2">Conclusión general</h3>
-                      <p className="text-sm leading-relaxed text-slate-300 whitespace-pre-wrap">
-                        {analysis.summary}
-                      </p>
+                <div className="space-y-6">
+
+                  <section className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Sparkles size={19} className="text-violet-400" />
+                      <h3 className="font-semibold text-lg">Resumen ejecutivo</h3>
+                    </div>
+
+                    <p className="text-sm leading-relaxed text-slate-300 whitespace-pre-wrap">
+                      {String(analysis.executive_summary || analysis.summary || 'No se generó un resumen ejecutivo.')}
+                    </p>
+                  </section>
+
+                  {safeArray(analysis.key_findings).length > 0 && (
+                    <section>
+                      <h3 className="font-semibold mb-3 flex items-center gap-2">
+                        <Activity size={18} className="text-violet-400" />
+                        Hallazgos principales
+                      </h3>
+
+                      <div className="grid gap-3">
+                        {safeArray(analysis.key_findings).map((item: any, index: number) => (
+                          <div key={index} className="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                              <h4 className="font-semibold text-slate-200">
+                                {item?.title || `Hallazgo ${index + 1}`}
+                              </h4>
+
+                              <span className="rounded-full bg-violet-500/10 px-3 py-1 text-xs text-violet-300">
+                                Importancia: {priorityLabel(item?.importance)}
+                              </span>
+                            </div>
+
+                            <p className="text-sm leading-relaxed text-slate-300">
+                              {String(item?.description || '')}
+                            </p>
+
+                            {item?.evidence && (
+                              <div className="mt-3 rounded-lg bg-slate-900 p-3">
+                                <p className="text-xs font-semibold text-slate-400 mb-1">
+                                  Evidencia encontrada
+                                </p>
+                                <p className="text-sm text-slate-400">
+                                  {String(item.evidence)}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </section>
                   )}
 
-                  {[
-                    ['insights', 'Hallazgos principales'],
-                    ['patterns', 'Patrones identificados'],
-                    ['recommendations', 'Recomendaciones'],
-                    ['limitations', 'Limitaciones del análisis']
-                  ].map(([key, title]) => {
-                    const items = analysis[key] as string[] | undefined;
-                    if (!items?.length) return null;
+                  {analysisSections.map(section => {
+                    const items = safeArray(analysis[section.key]);
+
+                    if (!items.length) return null;
 
                     return (
-                      <section key={key}>
-                        <h3 className="font-semibold mb-3">{title}</h3>
+                      <section key={section.key}>
+                        <h3 className="font-semibold mb-3 flex items-center gap-2">
+                          <span>{section.icon}</span>
+                          {section.title}
+                        </h3>
+
                         <div className="space-y-2">
-                          {items.map((item, index) => (
-                            <div key={index} className="flex gap-3 rounded-xl bg-slate-950 p-3">
-                              <span className="text-violet-400 font-bold">{index + 1}.</span>
-                              <p className="text-sm leading-relaxed text-slate-300">{item}</p>
+                          {items.map((item: any, index: number) => (
+                            <div key={index} className="flex gap-3 rounded-xl bg-slate-950 p-4">
+                              <span className="text-violet-400 font-bold">
+                                {index + 1}.
+                              </span>
+
+                              <p className="text-sm leading-relaxed text-slate-300">
+                                {typeof item === 'string'
+                                  ? item
+                                  : String(item?.description || item?.title || JSON.stringify(item))}
+                              </p>
                             </div>
                           ))}
                         </div>
                       </section>
                     );
                   })}
+
+                  {safeArray(analysis.recommendations).length > 0 && (
+                    <section>
+                      <h3 className="font-semibold mb-3 flex items-center gap-2">
+                        <CheckCircle2 size={18} className="text-emerald-400" />
+                        Recomendaciones estratégicas
+                      </h3>
+
+                      <div className="space-y-3">
+                        {safeArray(analysis.recommendations).map((item: any, index: number) => (
+                          <div key={index} className="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                              <h4 className="font-semibold text-slate-200">
+                                {typeof item === 'string'
+                                  ? `Recomendación ${index + 1}`
+                                  : item?.title || `Recomendación ${index + 1}`}
+                              </h4>
+
+                              {typeof item !== 'string' && (
+                                <span className={`rounded-full px-3 py-1 text-xs ${
+                                  item?.priority === 'high'
+                                    ? 'bg-red-500/10 text-red-300'
+                                    : item?.priority === 'medium'
+                                      ? 'bg-amber-500/10 text-amber-300'
+                                      : 'bg-emerald-500/10 text-emerald-300'
+                                }`}>
+                                  Prioridad {priorityLabel(item?.priority)}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-sm leading-relaxed text-slate-300">
+                              {typeof item === 'string'
+                                ? item
+                                : String(item?.description || '')}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                    <p className="text-xs leading-relaxed text-slate-500">
+                      {String(analysis.disclaimer || 'Análisis generado mediante inteligencia artificial. Validá los resultados antes de tomar decisiones empresariales.')}
+                    </p>
+
+                    {analysis.ai_model && (
+                      <p className="mt-2 text-xs text-slate-600">
+                        Modelo utilizado: {String(analysis.ai_model)}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -983,6 +1243,7 @@ export default function DataAnalysis({ user }: Props) {
                   Conservá los indicadores y resultados en tu historial.
                 </p>
               </div>
+
               <div className="flex flex-wrap gap-2">
                 <input
                   value={analysisName}
@@ -990,6 +1251,7 @@ export default function DataAnalysis({ user }: Props) {
                   placeholder="Nombre del análisis"
                   className="min-w-[180px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-violet-500"
                 />
+
                 <button
                   onClick={saveAnalysis}
                   disabled={saving}
@@ -1013,6 +1275,7 @@ export default function DataAnalysis({ user }: Props) {
                 Tus análisis guardados anteriormente.
               </p>
             </div>
+
             <button
               onClick={loadHistory}
               className="rounded-lg border border-slate-700 p-2 hover:bg-slate-800"
@@ -1023,7 +1286,9 @@ export default function DataAnalysis({ user }: Props) {
           </div>
 
           {loadingHistory ? (
-            <p className="py-8 text-center text-sm text-slate-500">Cargando historial...</p>
+            <p className="py-8 text-center text-sm text-slate-500">
+              Cargando historial...
+            </p>
           ) : history.length === 0 ? (
             <div className="py-10 text-center">
               <History size={30} className="mx-auto mb-3 text-slate-600" />
@@ -1045,6 +1310,7 @@ export default function DataAnalysis({ user }: Props) {
                       {new Date(item.created_at).toLocaleString('es-AR')}
                     </p>
                   </div>
+
                   <div className="flex gap-2">
                     <button
                       onClick={() => openHistoryItem(item)}
@@ -1052,6 +1318,7 @@ export default function DataAnalysis({ user }: Props) {
                     >
                       Abrir
                     </button>
+
                     <button
                       onClick={() => deleteHistoryItem(item.id)}
                       className="rounded-lg border border-red-500/20 p-2 text-red-400 hover:bg-red-500/10"
