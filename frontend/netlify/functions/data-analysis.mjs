@@ -215,7 +215,7 @@ export const handler = async (event) => {
     )
   ) {
     return jsonResponse(400, {
-      error: "El conjunto de datos no es válido o supera las 500 filas."
+      error: "El conjunto de datos no es válido o supera las 100 filas."
     });
   }
 
