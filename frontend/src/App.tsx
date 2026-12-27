@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import {
   Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
   Database, Layers3, Lightbulb, MessageSquareText, ShieldCheck,
@@ -8,7 +8,7 @@ import {
   Users, FolderKanban, Plus, Trash2
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
-import DataAnalysis from './DataAnalysis';
+const DataAnalysis = lazy(() => import('./DataAnalysis'));
 
 const PROJECT_STATUSES = [
   { value: 'active', label: 'Activo' },
@@ -1689,7 +1689,9 @@ export default function App() {
           )}
 
           {page === 'Datos y análisis' && (
-            <DataAnalysis user={user} />
+            <Suspense fallback={<div role="status" aria-live="polite" style={{ padding: 24 }}>Cargando el módulo de análisis...</div>}>
+              <DataAnalysis user={user} />
+            </Suspense>
           )}
 
           <footer>
