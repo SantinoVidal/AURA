@@ -43,10 +43,10 @@ begin
     set window_started_at = case
           when aura_ip_rate_limits.window_started_at
                + make_interval(secs => p_window_seconds) <= v_now then v_now
-          else public.aura_ip_rate_limits.window_started_at
+          else aura_ip_rate_limits.window_started_at
         end,
         request_count = case
-          when public.aura_ip_rate_limits.window_started_at
+          when aura_ip_rate_limits.window_started_at
                + make_interval(secs => p_window_seconds) <= v_now then 1
           else least(aura_ip_rate_limits.request_count + 1, p_max_requests + 1)
         end,
