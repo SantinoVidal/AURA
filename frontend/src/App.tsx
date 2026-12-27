@@ -35,7 +35,7 @@ export default function App() {
     return <main className="boot"><span className="brand-mark">A</span><Skeleton rows={3} /></main>;
   }
   // El enlace de recuperación vuelve a una pantalla pública, fuera del shell autenticado.
-  if (window.location.pathname === '/reset-password') return <Login />;
+  if (window.location.pathname === '/reset-password' || new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery') return <Login />;
   if (!user) return <Login />;
 
   return (
