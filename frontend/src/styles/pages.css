@@ -443,3 +443,6 @@
   .auth-form { gap: 15px; }
   .auth-switch { margin-top: 17px; }
 }
+
+.auth-resend { display: block; margin-top: 10px; font-size: 13px; text-align: left; }
+.auth-resend:disabled { cursor: wait; opacity: .65; }
