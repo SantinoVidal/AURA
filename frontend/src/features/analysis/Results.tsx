@@ -18,11 +18,11 @@ export function Findings({ items }: { items: ValidationFinding[] }) {
           <summary><Badge tone={SEVERITY[item.severity][0]}>{SEVERITY[item.severity][1]}</Badge>{item.title}</summary>
           <p>{item.description}</p>
           <dl className="facts">
-            <dt>Filas afectadas</dt><dd>{item.rows || 'No identificadas'}</dd>
-            <dt>Columnas</dt><dd>{item.columns || 'No identificadas'}</dd>
-            <dt>Evidencia</dt><dd>{item.evidence}</dd>
-            <dt>Impacto</dt><dd>{item.impact}</dd>
-            <dt>Acción recomendada</dt><dd>{item.action}</dd>
+            <dt>{language === 'en' ? 'Affected rows' : 'Filas afectadas'}</dt><dd>{item.rows || 'No identificadas'}</dd>
+            <dt>{language === 'en' ? 'Columns' : 'Columnas'}</dt><dd>{item.columns || 'No identificadas'}</dd>
+            <dt>{language === 'en' ? 'Evidence' : 'Evidencia'}</dt><dd>{item.evidence}</dd>
+            <dt>{language === 'en' ? 'Impact' : 'Impacto'}</dt><dd>{item.impact}</dd>
+            <dt>{language === 'en' ? 'Recommended action' : 'Acción recomendada'}</dt><dd>{item.action}</dd>
           </dl>
         </details>
       ))}
@@ -39,7 +39,7 @@ export function Quality({ summary }: { summary: Summary }) {
       <Panel title={language === "en" ? "Completeness by column" : "Completitud por columna"} description={`${language === "en" ? "Overall completeness" : "Completitud general"}: ${cells ? formatNumber(100 * (1 - missingTotal / cells)) : 0}%`}>
         {profiles.map(p => (
           <Meter key={p.name} label={p.name} value={rowCount - p.missing} max={rowCount}
-            detail={`${formatNumber(rowCount ? 100 * (rowCount - p.missing) / rowCount : 0)}% · ${p.missing} faltantes`} />
+            detail={`${formatNumber(rowCount ? 100 * (rowCount - p.missing) / rowCount : 0)}% · ${p.missing} {language === 'en' ? 'missing' : 'faltantes'}`} />
         ))}
       </Panel>
       <Panel title={language === "en" ? "Findings and automatic validation" : "Hallazgos y validación automática"}
@@ -60,7 +60,7 @@ export function Statistics({ summary }: { summary: Summary }) {
         <Panel flush title={language === "en" ? "Numeric columns" : "Columnas numéricas"}>
           <div className="scroll-x">
             <table className="table">
-              <thead><tr><th>Columna</th>{(language === 'en' ? ['Minimum', 'Maximum', 'Average', 'Median', 'Sum'] : ['Mínimo', 'Máximo', 'Promedio', 'Mediana', 'Suma']).map(h => <th key={h} className="num">{h}</th>)}</tr></thead>
+              <thead><tr><th>{language === 'en' ? 'Column' : 'Columna'}</th>{(language === 'en' ? ['Minimum', 'Maximum', 'Average', 'Median', 'Sum'] : ['Mínimo', 'Máximo', 'Promedio', 'Mediana', 'Suma']).map(h => <th key={h} className="num">{h}</th>)}</tr></thead>
               <tbody>{numeric.map(p => (
                 <tr key={p.name}><th scope="row">{p.name}</th>
                   {[p.numeric!.min, p.numeric!.max, p.numeric!.average, p.numeric!.median, p.numeric!.sum].map((v, i) => <td key={i} className="num">{formatNumber(v)}</td>)}
@@ -72,7 +72,7 @@ export function Statistics({ summary }: { summary: Summary }) {
       )}
       <div className="columns-auto">
         {others.map(p => (
-          <Panel key={p.name} title={p.name} description={`${p.type} · ${p.unique} valores únicos`}>
+          <Panel key={p.name} title={p.name} description={`${p.type} · ${p.unique} {language === 'en' ? 'unique values' : 'valores únicos'}`}>
             {p.categories?.map(c => <Meter key={c.value} label={c.value} value={c.count} max={p.categories![0].count} detail={formatNumber(c.count)} />)}
           </Panel>
         ))}
@@ -96,17 +96,17 @@ export function AiReport({ analysis }: { analysis: AnalysisResult }) {
       {safeArray(analysis.key_findings).length > 0 && <h3>{language === 'en' ? 'Key findings' : 'Hallazgos principales'}</h3>}
       {safeArray(analysis.key_findings).map((item, i) => (
         <article className="requirement" key={i}>
-          <b>{String(item?.title || `Hallazgo ${i + 1}`)}</b> <Badge tone={PRIORITY[item?.importance]}>{language === 'en' ? 'Importance:' : 'Importancia:'} {priorityLabel(item?.importance)}</Badge>
+          <b>{String(item?.title || (language === 'en' ? `Finding ${i + 1}` : `Hallazgo ${i + 1}`))}</b> <Badge tone={PRIORITY[item?.importance]}>{language === 'en' ? 'Importance:' : 'Importancia:'} {priorityLabel(item?.importance)}</Badge>
           <p>{String(item?.description || '')}</p>
-          {item?.evidence && <small>Evidencia: {String(item.evidence)}</small>}
+          {item?.evidence && <small>{language === 'en' ? 'Evidence:' : 'Evidencia:'} {String(item.evidence)}</small>}
         </article>
       ))}
 
       {safeArray(analysis.recommendations).length > 0 && <h3>{language === 'en' ? 'Recommendations' : 'Recomendaciones'}</h3>}
       {safeArray(analysis.recommendations).map((item, i) => (
         <article className="requirement" key={i}>
-          <b>{typeof item === 'string' ? `Recomendación ${i + 1}` : item?.title || `Recomendación ${i + 1}`}</b>{' '}
-          {typeof item !== 'string' && <Badge tone={PRIORITY[item?.priority] || 'success'}>Prioridad {priorityLabel(item?.priority)}</Badge>}
+          <b>{typeof item === 'string' ? (language === 'en' ? `Recommendation ${i + 1}` : `Recomendación ${i + 1}`) : item?.title || `Recomendación ${i + 1}`}</b>{' '}
+          {typeof item !== 'string' && <Badge tone={PRIORITY[item?.priority] || 'success'}>{language === 'en' ? 'Priority' : 'Prioridad'} {priorityLabel(item?.priority)}</Badge>}
           <p>{typeof item === 'string' ? item : String(item?.description || '')}</p>
         </article>
       ))}
@@ -115,7 +115,7 @@ export function AiReport({ analysis }: { analysis: AnalysisResult }) {
         const items = safeArray(analysis[key]);
         return items.length > 0 && (
           <section key={key}>
-            <h3>{language === 'en' ? ({'Patrones identificados':'Identified patterns','Anomalías detectadas':'Detected anomalies','Calidad de los datos':'Data quality','Oportunidades':'Opportunities','Limitaciones':'Limitations','Próximos pasos':'Next steps'}[title] || title) : title}</h3>
+            <h3>{language === 'en' ? (title === 'Patrones identificados' ? 'Identified patterns' : title === 'Anomalías detectadas' ? 'Detected anomalies' : title === 'Calidad de los datos' ? 'Data quality' : title === 'Oportunidades' ? 'Opportunities' : title === 'Limitaciones' ? 'Limitations' : title === 'Próximos pasos' ? 'Next steps' : title) : title}</h3>
             <ul>{items.map((item, i) => <li key={i}>{typeof item === 'string' ? item : String(item?.description || item?.title || JSON.stringify(item))}</li>)}</ul>
           </section>
         );
