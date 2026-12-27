@@ -155,3 +155,105 @@ test("translation: una solicitud sin sesión se rechaza antes de llamar servicio
     restoreEnvironment();
   }
 });
+
+test("translation: rechaza tokens inválidos sin consumir límites ni llamar a Gemini", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return jsonResponse(401, {}); };
+  try {
+    const response = await translationHandler(request({
+      company_name: "Empresa de prueba",
+      industry: "Comercio",
+      challenge: "Las ventas han disminuido durante los últimos meses.",
+      desired_outcome: "Comprender las causas y definir acciones."
+    }));
+    assert.equal(response.statusCode, 401);
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("data analysis: falla cerrado si Supabase Auth no está disponible", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("network down"); };
+  try {
+    const response = await dataAnalysisHandler(request({ dataset: [{ value: 1 }] }));
+    assert.equal(response.statusCode, 503);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("translation: falla cerrado si el RPC de límite por usuario falla", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return jsonResponse(200, { id: "user-test-id" });
+    return jsonResponse(500, {});
+  };
+  try {
+    const response = await translationHandler(request({
+      company_name: "Empresa de prueba",
+      industry: "Comercio",
+      challenge: "Las ventas han disminuido durante los últimos meses.",
+      desired_outcome: "Comprender las causas y definir acciones."
+    }));
+    assert.equal(response.statusCode, 503);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("translation: el límite compartido por IP bloquea Gemini", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).endsWith("/auth/v1/user")) return jsonResponse(200, { id: "user-test-id" });
+    if (String(url).endsWith("/rpc/consume_data_analysis_rate_limit")) {
+      return jsonResponse(200, [{ allowed: true, remaining: 8, reset_at: new Date(Date.now()+600000).toISOString() }]);
+    }
+    if (String(url).endsWith("/rpc/consume_ip_rate_limit")) {
+      return jsonResponse(200, [{ allowed: false, remaining: 0, reset_at: new Date(Date.now()+600000).toISOString() }]);
+    }
+    throw new Error("Gemini must not be called");
+  };
+  try {
+    const req = request({
+      company_name: "Empresa de prueba",
+      industry: "Comercio",
+      challenge: "Las ventas han disminuido durante los últimos meses.",
+      desired_outcome: "Comprender las causas y definir acciones."
+    });
+    req.headers["x-nf-client-connection-ip"] = "203.0.113.10";
+    const response = await translationHandler(req);
+    assert.equal(response.statusCode, 429);
+    assert.equal(calls.some(url => url.includes("generativelanguage.googleapis.com")), false);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("translation: falla cerrado si Netlify no entrega IP de origen", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return jsonResponse(200, { id: "user-test-id" });
+    if (String(url).endsWith("/rpc/consume_data_analysis_rate_limit")) {
+      return jsonResponse(200, [{ allowed: true, remaining: 8, reset_at: new Date(Date.now()+600000).toISOString() }]);
+    }
+    throw new Error("IP limiter must not be bypassed");
+  };
+  try {
+    const response = await translationHandler(request({
+      company_name: "Empresa de prueba",
+      industry: "Comercio",
+      challenge: "Las ventas han disminuido durante los últimos meses.",
+      desired_outcome: "Comprender las causas y definir acciones."
+    }));
+    assert.equal(response.statusCode, 503);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("data analysis: rechaza métodos distintos de POST", async () => {
+  configureEnvironment();
+  const response = await dataAnalysisHandler({ httpMethod: "GET", headers: {}, body: "" });
+  assert.equal(response.statusCode, 405);
+  restoreEnvironment();
+});
