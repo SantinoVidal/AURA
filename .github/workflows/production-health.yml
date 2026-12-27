@@ -1,0 +1,55 @@
+name: AURA production health
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aura-production-health
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production site and security headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://aura-bi-consultant.netlify.app"
+
+          curl --fail --silent --show-error --location --max-time 30 \
+            --dump-header /tmp/aura-headers.txt \
+            --output /tmp/aura-home.html \
+            "$BASE_URL/"
+
+          grep -qi '<title>AURA' /tmp/aura-home.html
+          grep -qi 'Strict-Transport-Security:' /tmp/aura-headers.txt
+          grep -qi 'Content-Security-Policy:' /tmp/aura-headers.txt
+          grep -qi 'X-Content-Type-Options: nosniff' /tmp/aura-headers.txt
+          grep -qi 'X-Frame-Options: DENY' /tmp/aura-headers.txt
+
+      - name: Check protected serverless endpoints reject anonymous requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://aura-bi-consultant.netlify.app"
+
+          for endpoint in \
+            "/.netlify/functions/data-analysis" \
+            "/.netlify/functions/translation"; do
+            status="$(curl --silent --show-error --output /tmp/aura-api-body.txt \
+              --write-out '%{http_code}' --max-time 30 \
+              -X POST -H 'Content-Type: application/json' \
+              --data '{}' "$BASE_URL$endpoint")"
+            if [ "$status" != "401" ]; then
+              echo "Expected HTTP 401 from $endpoint without a session; received $status"
+              cat /tmp/aura-api-body.txt
+              exit 1
+            fi
+          done

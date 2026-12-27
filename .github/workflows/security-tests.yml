@@ -5,9 +5,13 @@ on:
     branches:
       - main
       - "security/**"
+      - "ops/**"
   pull_request:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   security-tests:
