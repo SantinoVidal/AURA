@@ -5,8 +5,8 @@
   <g transform="translate(20, 10)">
     <polygon points="40,86 78,52 78,162 40,196" fill="#FFFFFF"/>
     <polygon points="180,86 142,52 142,162 180,196" fill="#FFFFFF"/>
-    <polygon points="110,18 92,166 64,196 110,196" fill="#6FFFE9"/>
-    <polygon points="110,18 128,166 156,196 110,196" fill="#5BC0BE"/>
+    <polygon points="110,18 92,166 64,196 110,196" fill="#AFD2EB"/>
+    <polygon points="110,18 128,166 156,196 110,196" fill="#7697E4"/>
     <text x="235" y="148" font-family="Montserrat, Plus Jakarta Sans, Inter, Segoe UI, Arial, sans-serif" font-size="96" font-weight="600" letter-spacing="16" fill="#FFFFFF">AURA</text>
   </g>
 </svg>
