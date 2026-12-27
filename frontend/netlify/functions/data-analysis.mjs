@@ -399,9 +399,7 @@ export const handler = async (event) => {
       }
 
       return jsonResponse(502, {
-        error:
-          data?.error?.message ||
-          "No se pudo completar el análisis con Gemini."
+        error: "No se pudo completar el análisis con Gemini."
       });
     }
 
