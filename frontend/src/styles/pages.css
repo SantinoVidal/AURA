@@ -380,3 +380,16 @@
   .topbar .brand-symbol { width: 34px; height: 34px; }
   .topbar .brand-wordmark { font-size: 17px; }
 }
+
+
+/* Símbolo de marca en el hero del dashboard */
+.dashboard-orbit img {
+  display: block;
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgb(91 192 190 / .16));
+}
+@media (max-width: 640px) {
+  .dashboard-orbit img { width: 58px; height: 58px; }
+}
