@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "security/**"
+      - "ops/**"
   pull_request:
     branches:
       - main
