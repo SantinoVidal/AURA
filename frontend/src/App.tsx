@@ -8,6 +8,7 @@ import {
   Users, FolderKanban, Plus, Trash2
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
+import PrivacySettings from './PrivacySettings';
 const DataAnalysis = lazy(() => import('./DataAnalysis'));
 
 const PROJECT_STATUSES = [
@@ -1039,7 +1040,8 @@ export default function App() {
     ['Historial', History],
     ['Cartera de aprobados', Archive],
     ['Datos y análisis', Database],
-    ['Clientes y proyectos', BriefcaseBusiness]
+    ['Clientes y proyectos', BriefcaseBusiness],
+    ['Privacidad y cuenta', ShieldCheck]
   ] as const;
 
   const approved = diagnoses.filter(d => d.status === 'approved');
@@ -1686,6 +1688,14 @@ export default function App() {
                 </section>
               )}
             </>
+          )}
+
+          {page === 'Privacidad y cuenta' && (
+            <PrivacySettings user={user} onAccountDeleted={async () => {
+              await supabase.auth.signOut({ scope: 'local' });
+              setUser(null);
+              setPage('Inicio');
+            }} />
           )}
 
           {page === 'Datos y análisis' && (
