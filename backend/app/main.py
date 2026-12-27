@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import Literal
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from starlette.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field, field_validator
@@ -60,7 +61,7 @@ async def local_rate_limit(request: Request, call_next):
     window = [stamp for stamp in _request_windows[client_ip] if stamp > cutoff]
 
     if len(window) >= RATE_LIMIT_REQUESTS:
-        return __import__("starlette.responses").responses.JSONResponse(
+        return JSONResponse(
             status_code=429,
             content={"detail": "Too many requests. Try again shortly."},
             headers={"Retry-After": str(RATE_LIMIT_WINDOW_SECONDS)}
