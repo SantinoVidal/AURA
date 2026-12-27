@@ -46,6 +46,7 @@ export default function App() {
  const [versions,setVersions]=useState<any[]>([]);
  const [versionsLoading,setVersionsLoading]=useState(false);
  const [showVersions,setShowVersions]=useState(false);
+ const [restoringVersion,setRestoringVersion]=useState<string|null>(null);
 
  const resultRef=useRef<HTMLElement>(null);
  const API=import.meta.env.VITE_API_URL||(import.meta.env.DEV?'http://localhost:8000':'');
@@ -480,6 +481,111 @@ export default function App() {
 
   }catch(e){
    setError('No se pudo aprobar el diagnóstico: '+(e instanceof Error?e.message:'Error inesperado'));
+  }
+ }
+
+ async function restoreVersion(version:any){
+  if(!user||!diagnosisId||!version)return;
+
+  const confirmed=window.confirm(
+   `¿Querés restaurar la versión ${version.version_number}? La versión actual se conservará en el historial y la restauración se registrará como una versión nueva.`
+  );
+
+  if(!confirmed)return;
+
+  setRestoringVersion(version.id);
+  setError('');
+
+  try{
+   const snapshot=version.snapshot||{};
+
+   // Las versiones iniciales guardaban directamente el resultado.
+   // Las versiones posteriores guardan los datos generales y el resultado.
+   const restoredResult=
+    snapshot.result&&typeof snapshot.result==='object'
+     ?snapshot.result
+     :snapshot;
+
+   const restoredCompany=snapshot.company_name||company;
+   const restoredIndustry=snapshot.industry||industry;
+   const restoredChallenge=snapshot.challenge||challenge;
+   const restoredOutcome=snapshot.desired_outcome||outcome;
+
+   if(!restoredResult||typeof restoredResult!=='object'){
+    throw new Error('Esta versión no contiene un diagnóstico recuperable.');
+   }
+
+   const {data:existing,error:versionsError}=await supabase
+    .from('diagnosis_versions')
+    .select('version_number')
+    .eq('diagnosis_id',diagnosisId)
+    .eq('owner_id',user.id)
+    .order('version_number',{ascending:false})
+    .limit(1);
+
+   if(versionsError)throw versionsError;
+
+   const nextVersion=(existing?.[0]?.version_number||1)+1;
+
+   const newSnapshot={
+    company_name:restoredCompany,
+    industry:restoredIndustry,
+    challenge:restoredChallenge,
+    desired_outcome:restoredOutcome,
+    result:restoredResult
+   };
+
+   const {error:updateError}=await supabase
+    .from('diagnoses')
+    .update({
+     company_name:restoredCompany,
+     industry:restoredIndustry,
+     challenge:restoredChallenge,
+     desired_outcome:restoredOutcome,
+     result:restoredResult,
+     status:'editing',
+     correction_notes:null,
+     approved_at:null,
+     updated_at:new Date().toISOString()
+    })
+    .eq('id',diagnosisId)
+    .eq('owner_id',user.id);
+
+   if(updateError)throw updateError;
+
+   const {error:historyError}=await supabase
+    .from('diagnosis_versions')
+    .insert({
+     diagnosis_id:diagnosisId,
+     owner_id:user.id,
+     version_number:nextVersion,
+     action:'edited',
+     snapshot:newSnapshot,
+     notes:`Restauración de la versión ${version.version_number}. Se creó una nueva versión para conservar el historial.`
+    });
+
+   if(historyError){
+    throw new Error('El diagnóstico se restauró, pero no se pudo registrar la nueva versión: '+historyError.message);
+   }
+
+   setCompany(restoredCompany);
+   setIndustry(restoredIndustry);
+   setChallenge(restoredChallenge);
+   setOutcome(restoredOutcome);
+   setResult(restoredResult);
+   setReviewStatus('editing');
+   setCorrectionNotes('');
+   setEditing(false);
+   setShowCorrectionForm(false);
+   setSelectedDiagnosis(true);
+
+   await loadDiagnoses();
+   await loadVersions(diagnosisId);
+
+  }catch(e){
+   setError('No se pudo restaurar la versión: '+(e instanceof Error?e.message:'Error inesperado'));
+  }finally{
+   setRestoringVersion(null);
   }
  }
 
@@ -920,9 +1026,18 @@ export default function App() {
                 <div style={{display:'grid',gap:12}}>
                  {versions.map(v=>(
                   <article className="requirement" key={v.id}>
-                   <small>VERSIÓN {v.version_number} · {v.action}</small>
+                   <small>VERSIÓN {v.version_number} · {v.action==='created'?'Creación':v.action==='approved'?'Aprobación':v.action==='corrections_requested'?'Correcciones solicitadas':'Edición o restauración'}</small>
                    <p style={{whiteSpace:'pre-wrap'}}>{v.notes||'Sin observaciones.'}</p>
                    <p style={{fontSize:12,color:'#77838a'}}>{new Date(v.created_at).toLocaleString('es-AR')}</p>
+
+                   <button
+                    onClick={()=>restoreVersion(v)}
+                    disabled={restoringVersion!==null}
+                    style={{marginTop:8}}
+                   >
+                    {restoringVersion===v.id?<RefreshCw size={15}/> : <History size={15}/>}
+                    {restoringVersion===v.id?'Restaurando...':`Restaurar versión ${v.version_number}`}
+                   </button>
                   </article>
                  ))}
                 </div>
@@ -950,7 +1065,7 @@ export default function App() {
 
      <footer>
       AURA · BUSINESS INTELLIGENCE CONSULTANT
-      <span>BUILD 0.6.0 · DEVELOPMENT PREVIEW</span>
+      <span>BUILD 0.7.0 · DEVELOPMENT PREVIEW</span>
      </footer>
     </section>
    </main>
