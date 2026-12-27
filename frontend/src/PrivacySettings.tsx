@@ -13,9 +13,14 @@ export default function PrivacySettings({ user, onAccountDeleted }: Props) {
       const tables = [['clients','owner_id'],['projects','owner_id'],['diagnoses','owner_id'],['diagnosis_versions','owner_id'],['data_analyses','user_id']] as const;
       const records: Record<string, unknown[]> = {};
       for (const [table, ownerColumn] of tables) {
-        const { data, error: queryError } = await supabase.from(table).select('*').eq(ownerColumn, user.id);
-        if (queryError) throw queryError;
-        records[table] = data || [];
+        const allRows: unknown[] = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error: queryError } = await supabase.from(table).select('*').eq(ownerColumn, user.id).range(offset, offset + 999);
+          if (queryError) throw queryError;
+          allRows.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+        records[table] = allRows;
       }
       const payload = { application:'AURA', exported_at:new Date().toISOString(), account:{id:user.id,email:user.email||null,created_at:user.created_at||null}, data:records };
       const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
