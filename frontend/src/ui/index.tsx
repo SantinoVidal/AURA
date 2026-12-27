@@ -34,14 +34,16 @@ function Field({ label, hint, id, children }: { label: string; hint?: string; id
   );
 }
 
-export function TextInput({ label, hint, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+export function TextInput({ label, hint, placeholder, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
   const id = useId();
-  return <Field id={id} label={label} hint={hint}><input id={id} className="control" {...props} /></Field>;
+  const { tr } = useI18n();
+  return <Field id={id} label={label} hint={hint}><input id={id} className="control" placeholder={typeof placeholder === 'string' ? tr(placeholder) : placeholder} {...props} /></Field>;
 }
 
-export function TextArea({ label, hint, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
+export function TextArea({ label, hint, placeholder, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
   const id = useId();
-  return <Field id={id} label={label} hint={hint}><textarea id={id} className="control" rows={4} {...props} /></Field>;
+  const { tr } = useI18n();
+  return <Field id={id} label={label} hint={hint}><textarea id={id} className="control" rows={4} placeholder={typeof placeholder === 'string' ? tr(placeholder) : placeholder} {...props} /></Field>;
 }
 
 export function Select({ label, hint, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
