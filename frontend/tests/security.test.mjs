@@ -365,3 +365,37 @@ test("account deletion: removes the authenticated user only after explicit confi
     restoreEnvironment();
   }
 });
+
+async function deleteWithClaims(claims) {
+  const originalFetch = globalThis.fetch;
+  process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
+  process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+  const token = "e30." + Buffer.from(JSON.stringify({ sub: "user-test-id", ...claims })).toString("base64url") + ".signature";
+  globalThis.fetch = async (url) => jsonResponse(200, String(url).endsWith("/auth/v1/user")
+    ? { id: "user-test-id" } : [{ allowed: true, remaining: 4, reset_at: new Date(Date.now() + 3600000).toISOString() }]);
+  try {
+    return await deleteAccountHandler({
+      httpMethod: "POST",
+      headers: { origin: "https://aura-bi-consultant.netlify.app", authorization: "Bearer " + token, "x-nf-client-connection-ip": "203.0.113.20" },
+      body: JSON.stringify({ confirmation: "ELIMINAR" })
+    });
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+}
+
+test("account deletion: accepts a recent interactive login reported in amr", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const response = await deleteWithClaims({ amr: [{ method: "oauth", timestamp: now - 60 }] });
+  assert.equal(response.statusCode, 200);
+});
+
+test("account deletion: a token refresh does not count as a recent login", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const response = await deleteWithClaims({ amr: [{ method: "oauth", timestamp: now - 3600 }, { method: "token_refresh", timestamp: now }] });
+  assert.equal(response.statusCode, 403);
+});
+
+test("account deletion: rejects a token without any login time", async () => {
+  const response = await deleteWithClaims({});
+  assert.equal(response.statusCode, 403);
+});
