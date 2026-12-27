@@ -21,6 +21,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
       - name: Run serverless security tests
         working-directory: frontend
         run: node --test tests/security.test.mjs
