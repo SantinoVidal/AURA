@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import Dialog from './Dialog';
 import { Button } from '.';
+import { useI18n } from '../i18n';
 
 type Toast = { id: number; tone: 'success' | 'danger'; text: string };
 type ConfirmOptions = { title: string; message: string; confirmLabel: string; destructive?: boolean };
@@ -15,6 +16,7 @@ const Context = createContext<Feedback | null>(null);
 export const useFeedback = () => useContext(Context)!;
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
+  const { tr } = useI18n();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [pending, setPending] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
   const nextId = useRef(0);
@@ -28,10 +30,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   }, [dismiss]);
 
   const api = useMemo<Feedback>(() => ({
-    success: text => push('success', text),
-    failure: text => push('danger', text),
-    confirm: options => new Promise(resolve => setPending({ ...options, resolve }))
-  }), [push]);
+    success: text => push('success', tr(text)),
+    failure: text => push('danger', tr(text)),
+    confirm: options => new Promise(resolve => setPending({ ...options, title: tr(options.title), message: tr(options.message), confirmLabel: tr(options.confirmLabel), resolve }))
+  }), [push, tr]);
 
   function answer(ok: boolean) {
     pending?.resolve(ok);
@@ -55,7 +57,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           <Button onClick={() => answer(false)}>Cancelar</Button>
           <Button variant={pending.destructive ? 'danger' : 'primary'} onClick={() => answer(true)}>{pending.confirmLabel}</Button>
         </>}>
-          <p>{pending.message}</p>
+          <p>{tr(pending.message)}</p>
         </Dialog>
       )}
     </Context.Provider>

@@ -145,7 +145,7 @@ profesionalmente para conversar con una empresa y definir un proyecto.
 PRINCIPIOS OBLIGATORIOS
 
 1. CONTEXTO Y VERACIDAD
-- Respondé íntegramente en español latinoamericano.
+- Respondé en el idioma indicado por la solicitud. Conservá intactas las claves JSON y los valores de enumeración.
 - Adaptá todo el análisis a la industria y al problema informado.
 - No inventes cifras, indicadores existentes, sistemas, fuentes,
   procesos, causas confirmadas ni características de la empresa.
@@ -505,7 +505,7 @@ Construí un diagnóstico preliminar específico para este caso.
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: systemInstruction }]
+          parts: [{ text: `${systemInstruction}\n\nOUTPUT LANGUAGE REQUIREMENT: Write every human-readable value in the JSON response, including the disclaimer, entirely in ${payload.language === 'en' ? 'English' : 'Latin American Spanish'}. Keep all JSON property names and enum values exactly as specified by the schema. Do not translate identifiers or schema keys.` }]
         },
         contents: [
           {

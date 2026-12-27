@@ -28,8 +28,8 @@ export function diagnosisStatus(status: string) {
   return { label: 'Pendiente', tone: 'warning' as const };
 }
 
-export const formatDate = (value: string | null | undefined) =>
-  value ? new Date(value).toLocaleDateString('es-AR') : 'Sin fecha';
+export const formatDate = (value: string | null | undefined, locale = 'es-AR') =>
+  value ? new Date(value).toLocaleDateString(locale) : 'Sin fecha';
 
 export const errorText = (e: unknown) =>
   (e as { message?: string })?.message || 'Error inesperado';

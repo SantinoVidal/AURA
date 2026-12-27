@@ -8,6 +8,7 @@ import { useFeedback } from '../../ui/feedback';
 import Dialog from '../../ui/Dialog';
 import { Badge, Button, EmptyState, ErrorState, PageHeader, Panel, Select, Skeleton, TextArea, TextInput } from '../../ui';
 import Report, { SECTIONS } from './Report';
+import { useI18n } from '../../i18n';
 
 const ACTIONS: Record<string, string> = {
   created: 'Creación', approved: 'Aprobación', corrections_requested: 'Correcciones solicitadas'
@@ -28,6 +29,7 @@ export default function DiagnosisDetail() {
 }
 
 function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
+  const { tr, language } = useI18n();
   const { user, reload } = useWorkspace();
   const { success, failure, confirm } = useFeedback();
   const [editing, setEditing] = useState(false);
@@ -83,47 +85,47 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
   return (
     <>
       <PageHeader title={diagnosis.company_name}
-        back={<Link className="link back" to="/diagnosticos"><ArrowLeft size={16} aria-hidden />Diagnósticos</Link>}
-        description={<><Badge tone={status.tone}>{status.label}</Badge> {diagnosis.industry} · Creado el {formatDate(diagnosis.created_at)}
-          {approved && ` · Aprobado el ${formatDate(diagnosis.approved_at)}`}</>}
+        back={<Link className="link back" to="/diagnosticos"><ArrowLeft size={16} aria-hidden />{tr('Diagnósticos')}</Link>}
+        description={<><Badge tone={status.tone}>{status.label}</Badge> {diagnosis.industry} · {language === 'en' ? 'Created on' : 'Creado el'} {formatDate(diagnosis.created_at, language === 'en' ? 'en-US' : 'es-AR')}
+          {approved && ` · ${language === 'en' ? 'Approved on' : 'Aprobado el'} ${formatDate(diagnosis.approved_at, language === 'en' ? 'en-US' : 'es-AR')}`}</>}
         actions={<>
-          <Button variant="tertiary" icon={History} onClick={() => { setShowVersions(true); refreshVersions(); }}>Versiones</Button>
-          <Button icon={Pencil} onClick={startEditing}>Editar</Button>
+          <Button variant="tertiary" icon={History} onClick={() => { setShowVersions(true); refreshVersions(); }}>{tr('Versiones')}</Button>
+          <Button icon={Pencil} onClick={startEditing}>{tr('Editar')}</Button>
           {!approved && <>
-            <Button icon={MessageSquareWarning} onClick={() => { setNotes(diagnosis.correction_notes || ''); setCorrecting(true); }}>Pedir correcciones</Button>
+            <Button icon={MessageSquareWarning} onClick={() => { setNotes(diagnosis.correction_notes || ''); setCorrecting(true); }}>{tr('Pedir correcciones')}</Button>
             <Button variant="primary" icon={Check} loading={busy === 'approve'}
-              onClick={() => act('approve', () => api.approve(user.id, diagnosis), 'Diagnóstico aprobado.')}>Aprobar</Button>
+              onClick={() => act('approve', () => api.approve(user.id, diagnosis), 'Diagnóstico aprobado.')}>{tr('Aprobar')}</Button>
           </>}
         </>} />
 
       {diagnosis.status === 'corrections_requested' && diagnosis.correction_notes && (
         <div className="alert alert-warning"><MessageSquareWarning size={20} aria-hidden />
-          <span className="pre"><b>Observaciones del consultor:</b> {diagnosis.correction_notes}</span></div>
+          <span className="pre"><b>{tr('Observaciones del consultor:')}</b> {diagnosis.correction_notes}</span></div>
       )}
 
       <div className="detail">
         <div>
           <Report result={result} />
-          <p className="muted">{result.disclaimer || 'Este diagnóstico requiere revisión y aprobación del consultor.'}</p>
+          <p className="muted">{result.disclaimer || (language === 'en' ? 'This diagnosis requires review and approval by the consultant.' : 'Este diagnóstico requiere revisión y aprobación del consultor.')}</p>
         </div>
         <aside>
-          <nav className="toc" aria-label="Secciones del diagnóstico">
+          <nav className="toc" aria-label={tr("Secciones del diagnóstico")}>
             {SECTIONS.map(([anchor, label]) => <a key={anchor} href={`#${anchor}`}>{label}</a>)}
           </nav>
           <Association key={`${diagnosis.client_id}-${diagnosis.project_id}`} diagnosis={diagnosis} />
-          <Panel title="Pedido original">
-            <h3>Problema</h3><p className="pre">{diagnosis.challenge}</p>
-            <h3>Resultado buscado</h3><p className="pre">{diagnosis.desired_outcome}</p>
+          <Panel title={tr("Pedido original")}>
+            <h3>{tr('Problema')}</h3><p className="pre">{diagnosis.challenge}</p>
+            <h3>{tr('Resultado buscado')}</h3><p className="pre">{diagnosis.desired_outcome}</p>
           </Panel>
         </aside>
       </div>
 
       {correcting && (
         <Dialog title="Pedir correcciones" onClose={() => setCorrecting(false)} busy={busy === 'correct'} footer={<>
-          <Button onClick={() => setCorrecting(false)}>Cancelar</Button>
+          <Button onClick={() => setCorrecting(false)}>{tr('Cancelar')}</Button>
           <Button variant="primary" loading={busy === 'correct'} disabled={!notes.trim()} onClick={async () => {
             if (await act('correct', () => api.requestCorrections(user.id, diagnosis, notes), 'Solicitud registrada.')) setCorrecting(false);
-          }}>Registrar solicitud</Button>
+          }}>{tr('Registrar solicitud')}</Button>
         </>}>
           <TextArea label="¿Qué necesita corregirse?" autoFocus rows={6} value={notes} onChange={e => setNotes(e.target.value)}
             hint="Queda guardado en el diagnóstico y en su historial." />
@@ -134,13 +136,13 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
         <Dialog side title="Historial de versiones" onClose={() => setShowVersions(false)} busy={busy === 'restore'}>
           {versionError ? <ErrorState message={versionError} onRetry={refreshVersions} />
             : !versions ? <Skeleton />
-            : !versions.length ? <p>No hay versiones registradas.</p>
+            : !versions.length ? <p>{tr('No hay versiones registradas.')}</p>
             : <ol className="timeline">{versions.map(v => (
               <li key={v.id}>
-                <b>Versión {v.version_number}: {ACTIONS[v.action] || 'Edición o restauración'}</b>
-                <small>{new Date(v.created_at).toLocaleString('es-AR')}</small>
-                <p className="pre">{v.notes || 'Sin observaciones.'}</p>
-                <Button compact icon={RotateCcw} disabled={!!busy} onClick={() => restoreVersion(v)}>Restaurar</Button>
+                <b>{language === 'en' ? 'Version' : 'Versión'} {v.version_number}: {tr(ACTIONS[v.action] || 'Edición o restauración')}</b>
+                <small>{new Date(v.created_at).toLocaleString(language === 'en' ? 'en-US' : 'es-AR')}</small>
+                <p className="pre">{v.notes || tr('Sin observaciones.')}</p>
+                <Button compact icon={RotateCcw} disabled={!!busy} onClick={() => restoreVersion(v)}>{tr('Restaurar')}</Button>
               </li>
             ))}</ol>}
         </Dialog>
@@ -150,6 +152,7 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
 }
 
 function Association({ diagnosis }: { diagnosis: Diagnosis }) {
+  const { tr } = useI18n();
   const { user, clients, projects, reload } = useWorkspace();
   const { success, failure } = useFeedback();
   const [clientId, setClientId] = useState(diagnosis.client_id || '');
@@ -174,23 +177,24 @@ function Association({ diagnosis }: { diagnosis: Diagnosis }) {
   }
 
   return (
-    <Panel title="Cliente y proyecto">
+    <Panel title={tr("Cliente y proyecto")}>
       <div className="form">
         <Select label="Cliente" value={clientId} onChange={e => { setClientId(e.target.value); setProjectId(''); }}>
-          <option value="">Sin cliente</option>
+          <option value="">{tr('Sin cliente')}</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
         <Select label="Proyecto" value={projectId} disabled={!clientId} onChange={e => setProjectId(e.target.value)}>
-          <option value="">Sin proyecto</option>
+          <option value="">{tr('Sin proyecto')}</option>
           {projects.filter(p => p.client_id === clientId).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
-        <Button onClick={save} loading={saving} disabled={!changed}>Guardar asociación</Button>
+        <Button onClick={save} loading={saving} disabled={!changed}>{tr('Guardar asociación')}</Button>
       </div>
     </Panel>
   );
 }
 
 function Editor({ diagnosis, onClose }: { diagnosis: Diagnosis; onClose: () => void }) {
+  const { tr, language } = useI18n();
   const { user, reload } = useWorkspace();
   const { success, failure, confirm } = useFeedback();
   const navigate = useNavigate();
@@ -232,10 +236,10 @@ function Editor({ diagnosis, onClose }: { diagnosis: Diagnosis; onClose: () => v
 
   return (
     <>
-      <PageHeader title={`Editar: ${diagnosis.company_name}`} description="Los cambios se guardan como una versión nueva."
+      <PageHeader title={`Editar: ${diagnosis.company_name}`} description={tr("Los cambios se guardan como una versión nueva.")}
         actions={<>
-          <Button onClick={cancel} disabled={saving}>Cancelar</Button>
-          <Button variant="primary" onClick={save} loading={saving}>Guardar nueva versión</Button>
+          <Button onClick={cancel} disabled={saving}>{tr('Cancelar')}</Button>
+          <Button variant="primary" onClick={save} loading={saving}>{tr('Guardar nueva versión')}</Button>
         </>} />
       <Panel title="Contexto">
         <div className="form">
@@ -252,7 +256,7 @@ function Editor({ diagnosis, onClose }: { diagnosis: Diagnosis; onClose: () => v
           <TextArea label="Comprensión del negocio" value={result.business_summary || ''} onChange={e => set('business_summary', e.target.value)} />
           <TextArea label="Problema estructurado" value={result.problem_statement || ''} onChange={e => set('problem_statement', e.target.value)} />
           {([['objectives', 'Objetivos'], ['analytical_questions', 'Preguntas analíticas'], ['data_requirements', 'Datos necesarios']] as const).map(([key, label]) => (
-            <TextArea key={key} label={label} hint="Uno por línea." rows={5}
+            <TextArea key={key} label={label} hint={tr("Uno por línea.")} rows={5}
               value={(result[key] || []).join('\n')} onChange={e => set(key, e.target.value.split('\n'))} />
           ))}
           <TextArea label="Observaciones de esta edición" rows={3} value={notes} onChange={e => setNotes(e.target.value)} />

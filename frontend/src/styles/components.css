@@ -283,3 +283,18 @@ input[type='checkbox'] { width: 20px; height: 20px; flex: none; accent-color: va
     margin: 0;
   }
 }
+
+
+/* AURA · componentes con la identidad azul aprobada */
+.btn-primary { color: #fff; background: var(--blue-structural); box-shadow: 0 5px 14px rgb(65 88 148 / .18); }
+.btn-primary:hover:not(:disabled) { color: #fff; background: #344a80; box-shadow: 0 8px 20px rgb(65 88 148 / .22); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--blue-accent); }
+.btn-tertiary { color: var(--blue-structural); }
+.control:focus-visible { border-color: var(--blue-accent); box-shadow: 0 0 0 4px rgb(118 151 228 / .16); }
+input[type='checkbox'] { accent-color: var(--blue-structural); }
+.table thead th { color: var(--blue-structural); }
+.table tbody tr:hover { background: #f4f7fc; }
+.tab[aria-selected='true'] { border-bottom-color: var(--blue-accent); background: rgb(118 151 228 / .08); }
+.meter-track div { background: linear-gradient(90deg, var(--blue-structural), var(--blue-accent)); }
+.cell-actions .btn.btn-icon:hover:not(:disabled) { border-color: var(--blue-accent); background: rgb(118 151 228 / .12); }
+.cell-actions .btn.btn-icon:focus-visible { outline-color: rgb(118 151 228 / .5); }

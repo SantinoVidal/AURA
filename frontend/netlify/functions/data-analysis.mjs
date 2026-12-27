@@ -15,7 +15,7 @@ const RATE_LIMIT_WINDOW_SECONDS = 600;
 const systemInstruction = `
 Sos AURA, un analista senior de datos y Business Intelligence.
 
-Analizá los datos proporcionados y respondé exclusivamente en español.
+Analizá los datos proporcionados y respondé en el idioma indicado por la solicitud.
 
 REGLAS OBLIGATORIAS:
 - Basate únicamente en los datos recibidos.
@@ -352,7 +352,7 @@ export const handler = async (event) => {
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: systemInstruction }]
+          parts: [{ text: `${systemInstruction}\n\nOUTPUT LANGUAGE REQUIREMENT: Write every human-readable value in the JSON response, including the disclaimer, entirely in ${payload.language === 'en' ? 'English' : 'Latin American Spanish'}. Keep all JSON property names and enum values exactly as specified. Do not translate identifiers, column names, source data, or schema keys.` }]
         },
         contents: [
           {
