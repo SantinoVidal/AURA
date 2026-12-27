@@ -1,25 +1,34 @@
 :root {
-  --navy: #103049;
-  --petrol: #0e4d64;
-  --teal-dark: #0c7288;
-  --teal: #09a7ad;
-  --aqua: #04ead0;
+  /* Identidad AURA */
+  --navy: #0B132B;
+  --petrol: #1C2541;
+  --teal-dark: #3A506B;
+  --teal: #5BC0BE;
+  --aqua: #6FFFE9;
 
-  --canvas: #f3f6f7;
+  /* Superficies de trabajo */
+  --canvas: #f3f6f8;
   --surface: #ffffff;
-  --surface-alt: #eaf1f3;
-  --line: #d5e0e4;
-  --line-strong: #7f97a1;
-  --text: #142b3a;
-  --muted: #526875;
+  --surface-alt: #edf3f5;
+  --line: #dce5e9;
+  --line-strong: #aabdc5;
+  --text: #17243a;
+  --muted: #64758a;
 
-  --success: #17663f; --success-bg: #e3f2e9;
-  --warning: #7a4d05; --warning-bg: #fcefd4;
-  --danger: #a32a2a;  --danger-bg: #fbe7e6;
-  --info: var(--petrol); --info-bg: #e0f0f3;
+  --success: #176b50; --success-bg: #e4f3ed;
+  --warning: #8a5b12; --warning-bg: #fff3d9;
+  --danger: #a83243;  --danger-bg: #fce9ec;
+  --info: #254e68; --info-bg: #e8f1f5;
 
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
-  --radius: 8px;
-  --sidebar: 248px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --sidebar: 264px;
   --font: 'Public Sans Variable', system-ui, sans-serif;
+  --shadow-sm: 0 2px 8px rgb(11 19 43 / .045);
+  --shadow-md: 0 12px 32px rgb(11 19 43 / .075);
+  --shadow-lg: 0 24px 60px rgb(11 19 43 / .14);
+  --ease: cubic-bezier(.2, .7, .2, 1);
 }
