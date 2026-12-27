@@ -514,3 +514,24 @@
 .dashboard-orbit span { color: #fff; background: var(--blue-structural); box-shadow: 0 12px 35px rgb(65 88 148 / .24); }
 
 @media (max-width: 860px) { .sidebar-foot .language-switch { display: none; } }
+
+
+/* Refinamiento solicitado · isotipo más sereno y control móvil más cómodo */
+.brand-symbol polygon:nth-child(3) { fill: #7697E4; }
+.brand-symbol polygon:nth-child(4) { fill: #415894; }
+@media (max-width: 860px) {
+  .topbar > .btn.btn-icon {
+    width: 56px;
+    min-width: 56px;
+    height: 56px;
+    min-height: 56px;
+    flex: 0 0 56px;
+    border-radius: 14px;
+  }
+  .topbar > .btn.btn-icon svg {
+    width: 30px;
+    height: 30px;
+    stroke-width: 2.35;
+  }
+  .topbar { gap: 12px; padding-inline: 14px; }
+}
