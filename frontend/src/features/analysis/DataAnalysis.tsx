@@ -12,12 +12,14 @@ import {
 } from './logic';
 import { AiReport, Quality, Statistics } from './Results';
 import { useI18n } from '../../i18n';
+import { useI18n } from '../../i18n';
 
 const TABS = ['Vista previa', 'Calidad', 'Estadísticas', 'Análisis IA'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function DataAnalysis() {
   const { user } = useWorkspace();
+  const { language } = useI18n();
   const { language } = useI18n();
   const { success, failure, confirm } = useFeedback();
   const [view, setView] = useState<'Archivo actual' | 'Historial'>('Archivo actual');
@@ -207,8 +209,8 @@ export default function DataAnalysis() {
 
   return (
     <>
-      <PageHeader title="Datos y análisis" description="Cargá un archivo, revisá su calidad y pedí una lectura asistida."
-        actions={loaded && view === 'Archivo actual' && <Button icon={Upload} onClick={() => fileInput.current?.click()}>Cargar otro archivo</Button>} />
+      <PageHeader title={language === "en" ? "Data & analysis" : "Datos y análisis"} description={language === "en" ? "Upload a file, review its quality, and request an assisted analysis." : "Cargá un archivo, revisá su calidad y pedí una lectura asistida."}
+        actions={loaded && view === 'Archivo actual' && <Button icon={Upload} onClick={() => fileInput.current?.click()}>{language === "en" ? "Upload another file" : "Cargar otro archivo"}</Button>} />
 
       <Tabs label="Vista del módulo" tabs={['Archivo actual', 'Historial'] as const} value={view} onChange={setView} />
 
@@ -218,19 +220,19 @@ export default function DataAnalysis() {
       {error && <ErrorState message={error} />}
 
       {view === 'Historial' ? (
-        <Panel flush title="Historial de análisis" actions={<Button compact variant="tertiary" icon={RefreshCw} onClick={loadHistory}>Actualizar</Button>}>
+        <Panel flush title={language === "en" ? "Analysis history" : "Historial de análisis"} actions={<Button compact variant="tertiary" icon={RefreshCw} onClick={loadHistory}>{language === "en" ? "Refresh" : "Actualizar"}</Button>}>
           {historyError ? <ErrorState message={historyError} onRetry={loadHistory} />
             : !history ? <Skeleton />
-            : !history.length ? <EmptyState icon={History} title="Todavía no guardaste análisis" text="Cuando guardes uno, aparecerá acá." />
+            : !history.length ? <EmptyState icon={History} title={language === "en" ? "No saved analyses yet" : "Todavía no guardaste análisis"} text={language === "en" ? "Saved analyses will appear here." : "Cuando guardes uno, aparecerá acá."} />
             : <table className="table table-stack">
-                <thead><tr><th>Análisis</th><th>Tamaño</th><th>Guardado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+                <thead><tr><th>{language === "en" ? "Analysis" : "Análisis"}</th><th>{language === "en" ? "Size" : "Tamaño"}</th><th>{language === "en" ? "Saved" : "Guardado"}</th><th><span className="sr-only">Acciones</span></th></tr></thead>
                 <tbody>{history.map(item => (
                   <tr key={item.id}>
                     <td data-label="Análisis"><b className="cell-title">{item.name}</b><small>{item.file_name}</small></td>
                     <td data-label="Tamaño" className="num">{item.row_count} filas, {item.column_count} columnas</td>
                     <td data-label="Guardado" className="num">{new Date(item.created_at).toLocaleString('es-AR')}</td>
                     <td className="cell-actions">
-                      <Button compact onClick={() => open(item)}>Abrir</Button>
+                      <Button compact onClick={() => open(item)}>{language === "en" ? "Open" : "Abrir"}</Button>
                       <Button compact variant="tertiary" icon={Trash2} aria-label={`Eliminar ${item.name}`} onClick={() => remove(item)} />
                     </td>
                   </tr>
@@ -238,13 +240,13 @@ export default function DataAnalysis() {
               </table>}
         </Panel>
       ) : !loaded ? (
-        reading ? <Panel title="Leyendo el archivo"><Skeleton /></Panel> : (
+        reading ? <Panel title={language === "en" ? "Reading file" : "Leyendo el archivo"}><Skeleton /></Panel> : (
           <button type="button" className={`dropzone ${dragging ? 'is-over' : ''}`} onClick={() => fileInput.current?.click()}
             onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
             onDrop={e => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files[0]); }}>
             <FileSpreadsheet size={36} aria-hidden />
-            <b>Seleccioná o arrastrá un archivo</b>
-            <span>CSV, XLSX o XLS, hasta 20 MB</span>
+            <b>{language === "en" ? "Select or drag a file" : "Seleccioná o arrastrá un archivo"}</b>
+            <span>{language === "en" ? "CSV, XLSX or XLS, up to 20 MB" : "CSV, XLSX o XLS, hasta 20 MB"}</span>
           </button>
         )
       ) : (
@@ -253,11 +255,11 @@ export default function DataAnalysis() {
             <FileSpreadsheet size={22} aria-hidden />
             <b>{fileName}</b>
             {sheets.length > 1 && !saved && (
-              <Select label="Hoja" value={sheet} onChange={e => changeSheet(e.target.value)}>
+              <Select label={language === "en" ? "Sheet" : "Hoja"} value={sheet} onChange={e => changeSheet(e.target.value)}>
                 {sheets.map(s => <option key={s}>{s}</option>)}
               </Select>
             )}
-            <Button compact variant="tertiary" icon={Trash2} onClick={reset}>Quitar</Button>
+            <Button compact variant="tertiary" icon={Trash2} onClick={reset}>{language === "en" ? "Remove" : "Quitar"}</Button>
           </div>
 
           {saved && (
@@ -283,15 +285,15 @@ export default function DataAnalysis() {
           </div>
 
           {tab === 'Vista previa' && (
-            <Panel flush title="Explorador de datos" description={`Mostrando ${Math.min(filtered.length, 200)} de ${rows.length} registros`}
+            <Panel flush title={language === "en" ? "Data explorer" : "Explorador de datos"} description={`Mostrando ${Math.min(filtered.length, 200)} de ${rows.length} registros`}
               actions={<TextInput label="Buscar en los datos" type="search" value={search} onChange={e => setSearch(e.target.value)} />}>
-              <div className="scroll-x data-grid" tabIndex={0} role="region" aria-label="Tabla de datos">
+              <div className="scroll-x data-grid" tabIndex={0} role="region" aria-label={language === "en" ? "Data table" : "Tabla de datos"}>
                 <table className="table">
-                  <thead><tr><th>Fila</th>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
+                  <thead><tr><th>{language === "en" ? "Row" : "Fila"}</th>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
                   <tbody>{filtered.slice(0, 200).map((row, i) => (
                     <tr key={`${getOriginalRowNumber(row, i)}-${i}`}>
                       <td className="num muted">{getOriginalRowNumber(row, rows.indexOf(row))}</td>
-                      {columns.map(c => <td key={c}>{String(row[c] ?? '') || <span className="muted">Vacío</span>}</td>)}
+                      {columns.map(c => <td key={c}>{String(row[c] ?? '') || <span className="muted">{language === "en" ? "Empty" : "Vacío"}</span>}</td>)}
                     </tr>
                   ))}</tbody>
                 </table>
@@ -301,23 +303,23 @@ export default function DataAnalysis() {
           {tab === 'Calidad' && <Quality summary={summary} />}
           {tab === 'Estadísticas' && <Statistics summary={summary} />}
           {tab === 'Análisis IA' && (
-            <Panel title="Análisis asistido por Gemini">
+            <Panel title={language === "en" ? "Gemini-assisted analysis" : "Análisis asistido por Gemini"}>
               <label className="consent">
                 <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
                 <span>Entiendo que, al ejecutar el análisis, se enviará a Google Gemini una muestra de hasta 100 filas y los perfiles de columnas para generar el resultado. No incluiré datos personales sensibles ni información que no tenga autorización para procesar. El archivo completo se procesa en este navegador; la muestra se guarda en mi historial únicamente si elijo guardar el análisis.</span>
               </label>
               <Button variant="primary" icon={Sparkles} onClick={runAnalysis} disabled={!consent || !rows.length} loading={analyzing}>
-                {analyzing ? 'Analizando' : 'Ejecutar análisis'}
+                {analyzing ? (language === 'en' ? 'Analyzing' : 'Analizando') : (language === 'en' ? 'Run analysis' : 'Ejecutar análisis')}
               </Button>
               {analyzing ? <Skeleton rows={5} /> : analysis ? <AiReport analysis={analysis} />
-                : <p className="muted">Todavía no hay un análisis de IA para este archivo.</p>}
+                : <p className="muted">{language === "en" ? "There is no AI analysis for this file yet." : "Todavía no hay un análisis de IA para este archivo."}</p>}
             </Panel>
           )}
 
           {!saved && rows.length > 0 && (
-            <Panel title="Guardar en el historial" description="Se guardan los indicadores, el resultado y una muestra de hasta 100 filas.">
+            <Panel title={language === "en" ? "Save to history" : "Guardar en el historial"} description={language === "en" ? "Indicators, results, and a sample of up to 100 rows are saved." : "Se guardan los indicadores, el resultado y una muestra de hasta 100 filas."}>
               <div className="save-row">
-                <TextInput label="Nombre del análisis" value={name} onChange={e => setName(e.target.value)} />
+                <TextInput label={language === "en" ? "Analysis name" : "Nombre del análisis"} value={name} onChange={e => setName(e.target.value)} />
                 <Button icon={Save} onClick={save} loading={saving}>Guardar</Button>
               </div>
             </Panel>
