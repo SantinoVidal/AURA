@@ -237,8 +237,8 @@ export const handler = async (event) => {
     });
   }
 
-  // 8. Aplicar límite persistente de solicitudes en Supabase.
-  // Se utiliza el token del usuario, no una clave de servicio.
+  // 8. Aplicar el límite persistente desde el backend de confianza.
+  // El JWT ya fue validado; el RPC solo acepta service_role.
 
   let rateLimit;
 
@@ -248,11 +248,12 @@ export const handler = async (event) => {
       {
         method: "POST",
         headers: {
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${accessToken}`,
+          apikey: supabaseServiceRoleKey,
+          Authorization: `Bearer ${supabaseServiceRoleKey}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          p_user_id: authenticatedUser.id,
           p_max_requests: RATE_LIMIT_MAX_REQUESTS,
           p_window_seconds: RATE_LIMIT_WINDOW_SECONDS
         }),
