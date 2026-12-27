@@ -3,7 +3,8 @@ import { useState, useRef, useEffect } from 'react';
 import {
   Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
   Database, Layers3, Lightbulb, MessageSquareText, ShieldCheck,
-  Sparkles, Target, LogOut, Chrome, AlertCircle
+  Sparkles, Target, LogOut, Chrome, AlertCircle, ClipboardList,
+  Wrench, PackageCheck, CircleCheck, FileText
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
@@ -66,6 +67,7 @@ export default function App() {
 
  async function logout(){
   const {error}=await supabase.auth.signOut();
+
   if(error)setError(error.message);
   else{
    setResult(null);
@@ -98,7 +100,10 @@ export default function App() {
    });
 
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||'Error '+response.status);
+
+   if(!response.ok){
+    throw new Error(data.error||'Error '+response.status);
+   }
 
    const {data:saved,error:saveError}=await supabase
     .from('diagnoses')
@@ -114,7 +119,9 @@ export default function App() {
     .select('id')
     .single();
 
-   if(saveError)throw new Error('El análisis se generó, pero no se pudo guardar: '+saveError.message);
+   if(saveError){
+    throw new Error('El análisis se generó, pero no se pudo guardar: '+saveError.message);
+   }
 
    setResult(data);
    setDiagnosisId(saved.id);
@@ -180,7 +187,9 @@ export default function App() {
     version_number:nextVersion,
     action:status==='approved'?'approved':'corrections_requested',
     snapshot:result,
-    notes:status==='approved'?'Aprobado por el consultor':'Correcciones solicitadas por el consultor'
+    notes:status==='approved'
+     ?'Aprobado por el consultor'
+     :'Correcciones solicitadas por el consultor'
    });
 
   if(versionError){
@@ -198,226 +207,713 @@ export default function App() {
  ] as const;
 
  if(authLoading){
-  return <div className="empty"><Activity/><h2>Preparando AURA...</h2></div>;
+  return (
+   <div className="empty">
+    <Activity/>
+    <h2>Preparando AURA...</h2>
+   </div>
+  );
  }
 
  if(!user){
-  return <div style={{
-   minHeight:'100vh',display:'grid',placeItems:'center',
-   background:'#101820',padding:24,color:'#fff'
-  }}>
+  return (
    <div style={{
-    width:'100%',maxWidth:430,background:'#192630',
-    border:'1px solid #35434d',borderRadius:18,
-    padding:36,boxSizing:'border-box'
+    minHeight:'100vh',
+    display:'grid',
+    placeItems:'center',
+    background:'#101820',
+    padding:24,
+    color:'#fff'
    }}>
-    <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:42}}>
-     <b style={{
-      width:42,height:42,display:'grid',placeItems:'center',
-      background:'#d5b77a',color:'#101820',fontSize:25,borderRadius:9
-     }}>A</b>
-     <div>
-      <strong style={{fontSize:21,letterSpacing:2}}>AURA</strong>
-      <div style={{fontSize:10,letterSpacing:1.5,color:'#aab6bd'}}>BUSINESS INTELLIGENCE</div>
-     </div>
-    </div>
-
-    <div style={{fontSize:11,letterSpacing:2,color:'#d5b77a'}}>CONSULTANT WORKSPACE</div>
-    <h1 style={{fontSize:34,lineHeight:1.15,margin:'15px 0'}}>Convertí desafíos en decisiones.</h1>
-    <p style={{color:'#b5c0c7',lineHeight:1.7}}>
-     Tu espacio de consultoría para conectar necesidades empresariales con datos y tecnología.
-    </p>
-
-    <button onClick={login} disabled={loginLoading} style={{
-     width:'100%',padding:15,marginTop:25,border:0,borderRadius:8,
-     background:'#d5b77a',color:'#17232b',fontWeight:700,
-     cursor:'pointer',display:'flex',alignItems:'center',
-     justifyContent:'center',gap:10,fontSize:15
+    <div style={{
+     width:'100%',
+     maxWidth:430,
+     background:'#192630',
+     border:'1px solid #35434d',
+     borderRadius:18,
+     padding:36,
+     boxSizing:'border-box'
     }}>
-     <Chrome size={19}/>
-     {loginLoading?'Conectando...':'Continuar con Google'}
-    </button>
+     <div style={{
+      display:'flex',
+      alignItems:'center',
+      gap:12,
+      marginBottom:42
+     }}>
+      <b style={{
+       width:42,
+       height:42,
+       display:'grid',
+       placeItems:'center',
+       background:'#d5b77a',
+       color:'#101820',
+       fontSize:25,
+       borderRadius:9
+      }}>A</b>
 
-    {error&&<p role="alert" style={{color:'#ffaaa0',fontSize:13}}>{error}</p>}
+      <div>
+       <strong style={{fontSize:21,letterSpacing:2}}>AURA</strong>
+       <div style={{
+        fontSize:10,
+        letterSpacing:1.5,
+        color:'#aab6bd'
+       }}>BUSINESS INTELLIGENCE</div>
+      </div>
+     </div>
 
-    <p style={{fontSize:11,color:'#82919a',marginTop:25,lineHeight:1.6}}>
-     Acceso protegido. Cada usuario tiene sus propios clientes, proyectos y diagnósticos.
-    </p>
+     <div style={{
+      fontSize:11,
+      letterSpacing:2,
+      color:'#d5b77a'
+     }}>CONSULTANT WORKSPACE</div>
+
+     <h1 style={{
+      fontSize:34,
+      lineHeight:1.15,
+      margin:'15px 0'
+     }}>Convertí desafíos en decisiones.</h1>
+
+     <p style={{color:'#b5c0c7',lineHeight:1.7}}>
+      Tu espacio de consultoría para conectar necesidades empresariales con datos y tecnología.
+     </p>
+
+     <button
+      onClick={login}
+      disabled={loginLoading}
+      style={{
+       width:'100%',
+       padding:15,
+       marginTop:25,
+       border:0,
+       borderRadius:8,
+       background:'#d5b77a',
+       color:'#17232b',
+       fontWeight:700,
+       cursor:'pointer',
+       display:'flex',
+       alignItems:'center',
+       justifyContent:'center',
+       gap:10,
+       fontSize:15
+      }}
+     >
+      <Chrome size={19}/>
+      {loginLoading?'Conectando...':'Continuar con Google'}
+     </button>
+
+     {error&&(
+      <p role="alert" style={{color:'#ffaaa0',fontSize:13}}>
+       {error}
+      </p>
+     )}
+
+     <p style={{
+      fontSize:11,
+      color:'#82919a',
+      marginTop:25,
+      lineHeight:1.6
+     }}>
+      Acceso protegido. Cada usuario tiene sus propios clientes, proyectos y diagnósticos.
+     </p>
+    </div>
    </div>
-  </div>;
+  );
  }
 
- return <div className="shell">
-  <aside className="sidebar">
-   <div className="brand"><b>A</b><span><strong>AURA</strong><small>BUSINESS INTELLIGENCE</small></span></div>
-   <label>CONSULTANT WORKSPACE</label>
-   {nav.map(([n,I])=><button key={n} className={page===n?'active':''} onClick={()=>setPage(n)}><I size={18}/>{n}</button>)}
-   <div className="profile"><ShieldCheck size={15}/> Entorno privado</div>
-   <div style={{padding:15,borderTop:'1px solid #35434d',marginTop:15}}>
-    <small style={{display:'block',color:'#9eabb3',marginBottom:8}}>SESIÓN ACTIVA</small>
-    <div style={{fontSize:12,overflowWrap:'anywhere',marginBottom:12}}>{user.email}</div>
-    <button onClick={logout} style={{display:'flex',alignItems:'center',gap:8}}>
-     <LogOut size={15}/> Cerrar sesión
-    </button>
-   </div>
-  </aside>
+ return (
+  <div className="shell">
+   <aside className="sidebar">
+    <div className="brand">
+     <b>A</b>
+     <span>
+      <strong>AURA</strong>
+      <small>BUSINESS INTELLIGENCE</small>
+     </span>
+    </div>
 
-  <main>
-   <header>
-    <span>Workspace / {page}</span>
-    <span className="status"><i/> SISTEMA DISPONIBLE</span>
-   </header>
+    <label>CONSULTANT WORKSPACE</label>
 
-   <section className="content">
-    {page==='Inicio'&&<>
-     <div className="eyebrow">AURA BUSINESS INTELLIGENCE CONSULTANT</div>
-     <h1>Convertí desafíos en <em>decisiones.</em></h1>
-     <p className="lead">Una plataforma de consultoría que conecta las necesidades del negocio con soluciones basadas en datos y tecnología.</p>
+    {nav.map(([n,I])=>(
+     <button
+      key={n}
+      className={page===n?'active':''}
+      onClick={()=>setPage(n)}
+     >
+      <I size={18}/>
+      {n}
+     </button>
+    ))}
 
-     <div className="hero">
-      <div>
-       <small><Sparkles size={14}/> BUSINESS-TO-TECHNOLOGY TRANSLATION</small>
-       <h2>Del problema empresarial<br/>a una solución concreta.</h2>
-       <p>AURA te ayuda a descubrir qué necesita realmente una empresa, traducirlo en requisitos estructurados y diseñar un camino tecnológico fundamentado.</p>
-       <button className="primary" onClick={()=>setPage('Business-to-Technology')}>Iniciar un diagnóstico <ArrowRight size={16}/></button>
-      </div>
-      <div className="bridge">
-       <div><BriefcaseBusiness/><small>BUSINESS</small></div>
-       <span>━━━━ AURA ━━━━</span>
-       <div><Layers3/><small>TECHNOLOGY</small></div>
-      </div>
-     </div>
+    <div className="profile">
+     <ShieldCheck size={15}/>
+     Entorno privado
+    </div>
 
-     <h2 className="section-title">Una consultoría, cuatro etapas</h2>
-     <div className="steps">
-      {[[MessageSquareText,'01','Descubrir','Entender el negocio y sus objetivos.'],[Layers3,'02','Traducir','Convertir necesidades en requisitos y métricas.'],[Lightbulb,'03','Resolver','Diseñar y ejecutar análisis controlados.'],[Target,'04','Comunicar','Presentar evidencia y recomendaciones.']].map(([I,n,t,d]:any)=><article key={n}><I/><small>{n}</small><h3>{t}</h3><p>{d}</p></article>)}
-     </div>
-    </>}
+    <div style={{
+     padding:15,
+     borderTop:'1px solid #35434d',
+     marginTop:15
+    }}>
+     <small style={{
+      display:'block',
+      color:'#9eabb3',
+      marginBottom:8
+     }}>SESIÓN ACTIVA</small>
 
-    {page==='Business-to-Technology'&&<>
-     <div className="eyebrow">MÓDULO PRINCIPAL · BUSINESS-TO-TECHNOLOGY TRANSLATION</div>
-     <h1>Entendamos el <em>desafío.</em></h1>
-     <p className="lead">Primero el negocio. Después, la tecnología adecuada.</p>
+     <div style={{
+      fontSize:12,
+      overflowWrap:'anywhere',
+      marginBottom:12
+     }}>{user.email}</div>
 
-     <div className="columns">
-      <section className="panel">
-       <small>ETAPA 01 / DESCUBRIMIENTO</small>
-       <h2>Contexto empresarial</h2>
-       <p>Registrá lo que conocés del cliente. AURA organizará esta información en un primer borrador técnico.</p>
+     <button
+      onClick={logout}
+      style={{
+       display:'flex',
+       alignItems:'center',
+       gap:8
+      }}
+     >
+      <LogOut size={15}/>
+      Cerrar sesión
+     </button>
+    </div>
+   </aside>
 
-       <label>Empresa o proyecto<input value={company} onChange={e=>setCompany(e.target.value)}/></label>
-       <label>Industria o sector<input value={industry} onChange={e=>setIndustry(e.target.value)}/></label>
-       <label>¿Qué problema enfrenta?<textarea rows={4} value={challenge} onChange={e=>setChallenge(e.target.value)}/></label>
-       <label>¿Qué resultado busca?<textarea rows={3} value={outcome} onChange={e=>setOutcome(e.target.value)}/></label>
+   <main>
+    <header>
+     <span>Workspace / {page}</span>
+     <span className="status">
+      <i/>
+      SISTEMA DISPONIBLE
+     </span>
+    </header>
 
-       {error&&<p className="error" role="alert">{error}</p>}
-
-       <button className="primary wide" disabled={loading||challenge.length<20||outcome.length<10} onClick={run}>
-        {loading?'Preparando traducción…':'Generar traducción inicial'} <ArrowRight size={16}/>
-       </button>
-
-       <p className="hint"><ShieldCheck size={14}/> No incluyas información confidencial en esta versión de desarrollo.</p>
-      </section>
-
-      <section className="explain">
-       <Layers3/>
-       <small>¿QUÉ ES ESTA TRADUCCIÓN?</small>
-       <h2>El puente entre lo que el negocio necesita y lo que la tecnología puede resolver.</h2>
-       <p>Las empresas describen síntomas, objetivos o frustraciones. La consultoría descubre qué necesitan realmente y convierte eso en un problema abordable con datos y tecnología.</p>
-       <div className="example">
-        <small>NECESIDAD DEL CLIENTE</small>
-        <b>“Vendemos más, pero ganamos menos.”</b>
-        <ArrowRight/>
-        <small>TRADUCCIÓN AURA</small>
-        <b>Investigar margen por producto, canal, cliente y evolución temporal.</b>
+    <section className="content">
+     {page==='Inicio'&&(
+      <>
+       <div className="eyebrow">
+        AURA BUSINESS INTELLIGENCE CONSULTANT
        </div>
-       <p className="human"><ShieldCheck/> <span><b>Vos dirigís el proceso.</b> AURA propone una estructura; vos la revisás, conversás con el cliente y decidís qué se aprueba.</span></p>
-      </section>
-     </div>
 
-     {loading&&<div className="panel" role="status" aria-live="polite">
-      <b>AURA está analizando el desafío...</b>
-      <p>Estamos construyendo la traducción empresarial y técnica.</p>
-      <div className="skeleton"/><div className="skeleton"/><div className="skeleton short"/>
-     </div>}
+       <h1>Convertí desafíos en <em>decisiones.</em></h1>
 
-     {result&&<section ref={resultRef} className="panel results" aria-label="Resultado del diagnóstico">
-      {reviewStatus==='approved'?(
-       <div style={{textAlign:'center',padding:'35px 15px'}}>
-        <div style={{
-         width:64,height:64,borderRadius:'50%',margin:'0 auto 20px',
-         display:'grid',placeItems:'center',background:'#e1f1e8',color:'#24734b'
-        }}><Check size={32}/></div>
-        <small>VALIDACIÓN COMPLETADA</small>
-        <h2>Diagnóstico aprobado</h2>
-        <p>El diagnóstico de <b>{company}</b> fue aprobado y quedó registrado en AURA.</p>
-        <p style={{fontSize:13,color:'#7a858c'}}>Ya no requiere acciones de revisión.</p>
-        <button className="primary" onClick={()=>{
-         setResult(null);setDiagnosisId(null);setReviewStatus('pending');
-        }}>Crear otro diagnóstico <ArrowRight size={16}/></button>
-       </div>
-      ):(
-       <>
-        <div className="human">
-         <Check size={20}/>
-         <span><b>Diagnóstico completado.</b> AURA terminó el análisis. El resultado está disponible para revisar.</span>
+       <p className="lead">
+        Una plataforma de consultoría que conecta las necesidades del negocio con soluciones basadas en datos y tecnología.
+       </p>
+
+       <div className="hero">
+        <div>
+         <small>
+          <Sparkles size={14}/>
+          BUSINESS-TO-TECHNOLOGY TRANSLATION
+         </small>
+
+         <h2>Del problema empresarial<br/>a una solución concreta.</h2>
+
+         <p>
+          AURA te ayuda a descubrir qué necesita realmente una empresa, traducirlo en requisitos estructurados y diseñar un camino tecnológico fundamentado.
+         </p>
+
+         <button
+          className="primary"
+          onClick={()=>setPage('Business-to-Technology')}
+         >
+          Iniciar un diagnóstico
+          <ArrowRight size={16}/>
+         </button>
         </div>
 
-        <small>BORRADOR GENERADO · REVISIÓN HUMANA PENDIENTE</small>
-        <h2>Diagnóstico y traducción empresarial</h2>
+        <div className="bridge">
+         <div>
+          <BriefcaseBusiness/>
+          <small>BUSINESS</small>
+         </div>
 
-        <h3>1. Comprensión del negocio</h3><p>{result.business_summary}</p>
-        <h3>2. Problema estructurado</h3><p>{result.problem_statement}</p>
-        <h3>3. Objetivos identificados</h3>
-        <ul>{result.objectives?.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>
+         <span>━━━━ AURA ━━━━</span>
 
-        <div className="columns">
-         <div><h3>4. Preguntas analíticas</h3><ul>{result.analytical_questions?.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div>
-         <div><h3>5. Datos necesarios</h3><ul>{result.data_requirements?.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div>
-        </div>
-
-        <h3>6. Propuesta de trabajo</h3>
-        {Array.isArray(result.proposed_approach)&&result.proposed_approach.map((step:any,i:number)=>(
-         <article className="requirement" key={i}><small>ETAPA {i+1}</small><b>{step.title||step.phase||`Etapa ${i+1}`}</b><p>{step.description||step.detail||step.objective||""}</p></article>
-        ))}
-
-        <h3>7. Supuestos y brechas</h3>
-        <ul>{result.assumptions_and_gaps?.map((item:any,i:number)=><li key={i}>{typeof item==="string"?item:item.description||item.assumption||JSON.stringify(item)}</li>)}</ul>
-
-        <h3>8. Requisitos identificados</h3>
-        {result.requirements?.map((item:any,i:number)=>(
-         <article className="requirement" key={item.id||i}><small>{item.id} · {item.category} · Prioridad: {item.priority||"Por definir"}</small><b>{item.title}</b><p>{item.description}</p></article>
-        ))}
-
-        <div className="panel" style={{marginTop:25}}>
-         <small>VALIDACIÓN DEL CONSULTOR</small>
-         <h3>Revisión humana</h3>
-         <p>{result.disclaimer||"Este diagnóstico es una propuesta generada por IA y requiere revisión y aprobación del consultor."}</p>
-         {reviewStatus==='corrections_requested'&&
-          <p style={{color:'#9a6825'}}><AlertCircle size={16}/> Correcciones solicitadas. El diagnóstico sigue pendiente de revisión.</p>
-         }
-         <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:20}}>
-          <button className="primary" onClick={()=>changeStatus('approved')}><Check size={16}/> Aprobar diagnóstico</button>
-          <button onClick={()=>changeStatus('corrections_requested')}><AlertCircle size={16}/> Solicitar correcciones</button>
+         <div>
+          <Layers3/>
+          <small>TECHNOLOGY</small>
          </div>
         </div>
-       </>
-      )}
-     </section>}
-    </>}
+       </div>
 
-    {page==='Datos y análisis'&&<Empty icon={Database} title="El espacio de análisis está preparado" text="La próxima etapa incorporará carga segura de archivos, perfilado, calidad de datos, KPIs y análisis reproducibles."/>}
-    {page==='Clientes y proyectos'&&<Empty icon={BriefcaseBusiness} title="Tu cartera de proyectos empieza acá" text="La gestión persistente de clientes, proyectos, usuarios y permisos se incorporará en la siguiente etapa."/>}
+       <h2 className="section-title">
+        Una consultoría, cuatro etapas
+       </h2>
 
-    <footer>AURA · BUSINESS INTELLIGENCE CONSULTANT <span>BUILD 0.2.0 · DEVELOPMENT PREVIEW</span></footer>
-   </section>
-  </main>
- </div>;
+       <div className="steps">
+        {[
+         [MessageSquareText,'01','Descubrir','Entender el negocio y sus objetivos.'],
+         [Layers3,'02','Traducir','Convertir necesidades en requisitos y métricas.'],
+         [Lightbulb,'03','Resolver','Diseñar y ejecutar análisis controlados.'],
+         [Target,'04','Comunicar','Presentar evidencia y recomendaciones.']
+        ].map(([I,n,t,d]:any)=>(
+         <article key={n}>
+          <I/>
+          <small>{n}</small>
+          <h3>{t}</h3>
+          <p>{d}</p>
+         </article>
+        ))}
+       </div>
+      </>
+     )}
+
+     {page==='Business-to-Technology'&&(
+      <>
+       <div className="eyebrow">
+        MÓDULO PRINCIPAL · BUSINESS-TO-TECHNOLOGY TRANSLATION
+       </div>
+
+       <h1>Entendamos el <em>desafío.</em></h1>
+
+       <p className="lead">
+        Primero el negocio. Después, la tecnología adecuada.
+       </p>
+
+       <div className="columns">
+        <section className="panel">
+         <small>ETAPA 01 / DESCUBRIMIENTO</small>
+
+         <h2>Contexto empresarial</h2>
+
+         <p>
+          Registrá lo que conocés del cliente. AURA organizará esta información en un primer borrador técnico.
+         </p>
+
+         <label>
+          Empresa o proyecto
+          <input
+           value={company}
+           onChange={e=>setCompany(e.target.value)}
+          />
+         </label>
+
+         <label>
+          Industria o sector
+          <input
+           value={industry}
+           onChange={e=>setIndustry(e.target.value)}
+          />
+         </label>
+
+         <label>
+          ¿Qué problema enfrenta?
+          <textarea
+           rows={4}
+           value={challenge}
+           onChange={e=>setChallenge(e.target.value)}
+          />
+         </label>
+
+         <label>
+          ¿Qué resultado busca?
+          <textarea
+           rows={3}
+           value={outcome}
+           onChange={e=>setOutcome(e.target.value)}
+          />
+         </label>
+
+         {error&&(
+          <p className="error" role="alert">{error}</p>
+         )}
+
+         <button
+          className="primary wide"
+          disabled={loading||challenge.length<20||outcome.length<10||!company.trim()||!industry.trim()}
+          onClick={run}
+         >
+          {loading?'Preparando traducción…':'Generar traducción inicial'}
+          <ArrowRight size={16}/>
+         </button>
+
+         <p className="hint">
+          <ShieldCheck size={14}/>
+          No incluyas información confidencial en esta versión de desarrollo.
+         </p>
+        </section>
+
+        <section className="explain">
+         <Layers3/>
+
+         <small>¿QUÉ ES ESTA TRADUCCIÓN?</small>
+
+         <h2>
+          El puente entre lo que el negocio necesita y lo que la tecnología puede resolver.
+         </h2>
+
+         <p>
+          Las empresas describen síntomas, objetivos o frustraciones. La consultoría descubre qué necesitan realmente y convierte eso en un problema abordable con datos y tecnología.
+         </p>
+
+         <div className="example">
+          <small>NECESIDAD DEL CLIENTE</small>
+          <b>“Vendemos más, pero ganamos menos.”</b>
+          <ArrowRight/>
+          <small>TRADUCCIÓN AURA</small>
+          <b>
+           Investigar margen por producto, canal, cliente y evolución temporal.
+          </b>
+         </div>
+
+         <p className="human">
+          <ShieldCheck/>
+          <span>
+           <b>Vos dirigís el proceso.</b> AURA propone una estructura; vos la revisás, conversás con el cliente y decidís qué se aprueba.
+          </span>
+         </p>
+        </section>
+       </div>
+
+       {loading&&(
+        <div className="panel" role="status" aria-live="polite">
+         <b>AURA está analizando el desafío...</b>
+         <p>
+          Estamos construyendo la traducción empresarial y técnica.
+         </p>
+         <div className="skeleton"/>
+         <div className="skeleton"/>
+         <div className="skeleton short"/>
+        </div>
+       )}
+
+       {result&&(
+        <section
+         ref={resultRef}
+         className="panel results"
+         aria-label="Resultado del diagnóstico"
+        >
+         {reviewStatus==='approved'?(
+          <div style={{
+           textAlign:'center',
+           padding:'35px 15px'
+          }}>
+           <div style={{
+            width:64,
+            height:64,
+            borderRadius:'50%',
+            margin:'0 auto 20px',
+            display:'grid',
+            placeItems:'center',
+            background:'#e1f1e8',
+            color:'#24734b'
+           }}>
+            <Check size={32}/>
+           </div>
+
+           <small>VALIDACIÓN COMPLETADA</small>
+           <h2>Diagnóstico aprobado</h2>
+
+           <p>
+            El diagnóstico de <b>{company}</b> fue aprobado y quedó registrado en AURA.
+           </p>
+
+           <p style={{fontSize:13,color:'#7a858c'}}>
+            Ya no requiere acciones de revisión.
+           </p>
+
+           <button
+            className="primary"
+            onClick={()=>{
+             setResult(null);
+             setDiagnosisId(null);
+             setReviewStatus('pending');
+            }}
+           >
+            Crear otro diagnóstico
+            <ArrowRight size={16}/>
+           </button>
+          </div>
+         ):(
+          <>
+           <div className="human">
+            <Check size={20}/>
+            <span>
+             <b>Diagnóstico completado.</b> AURA terminó el análisis. El resultado está disponible para revisar.
+            </span>
+           </div>
+
+           <small>BORRADOR GENERADO · REVISIÓN HUMANA PENDIENTE</small>
+
+           <h2>Diagnóstico y traducción empresarial</h2>
+
+           <h3>1. Comprensión del negocio</h3>
+           <p>{result.business_summary}</p>
+
+           <h3>2. Problema estructurado</h3>
+           <p>{result.problem_statement}</p>
+
+           <h3>3. Objetivos identificados</h3>
+           <ul>
+            {result.objectives?.map((item:string,i:number)=>(
+             <li key={i}>{item}</li>
+            ))}
+           </ul>
+
+           <div className="columns">
+            <div>
+             <h3>4. Preguntas analíticas</h3>
+             <ul>
+              {result.analytical_questions?.map((item:string,i:number)=>(
+               <li key={i}>{item}</li>
+              ))}
+             </ul>
+            </div>
+
+            <div>
+             <h3>5. Datos necesarios</h3>
+             <ul>
+              {result.data_requirements?.map((item:string,i:number)=>(
+               <li key={i}>{item}</li>
+              ))}
+             </ul>
+            </div>
+           </div>
+
+           <div style={{marginTop:30}}>
+            <h3>6. Propuesta de trabajo</h3>
+
+            <p>
+             Plan preliminar de intervención. Cada etapa define objetivos, actividades, entregables y criterios para verificar su cumplimiento.
+            </p>
+
+            {Array.isArray(result.proposed_approach)&&
+             result.proposed_approach.map((step:any,i:number)=>(
+              <article
+               className="requirement"
+               key={i}
+               style={{
+                marginTop:18,
+                marginBottom:22,
+                padding:22,
+                borderRadius:12
+               }}
+              >
+               <div style={{
+                display:'flex',
+                alignItems:'center',
+                gap:10,
+                marginBottom:12
+               }}>
+                <span style={{
+                 fontSize:12,
+                 fontWeight:700,
+                 letterSpacing:1.2,
+                 color:'#a17d3e'
+                }}>
+                 ETAPA {String(i+1).padStart(2,'0')}
+                </span>
+               </div>
+
+               <h3 style={{marginTop:0}}>
+                {step.title||`Etapa ${i+1}`}
+               </h3>
+
+               <div style={{marginTop:18}}>
+                <h4 style={{
+                 display:'flex',
+                 alignItems:'center',
+                 gap:8
+                }}>
+                 <Target size={17}/>
+                 Objetivo
+                </h4>
+                <p>{step.objective||'Pendiente de definición.'}</p>
+               </div>
+
+               <div style={{marginTop:18}}>
+                <h4 style={{
+                 display:'flex',
+                 alignItems:'center',
+                 gap:8
+                }}>
+                 <ClipboardList size={17}/>
+                 Actividades y tareas
+                </h4>
+
+                <ul>
+                 {step.activities?.map((item:string,j:number)=>(
+                  <li key={j}>{item}</li>
+                 ))}
+                </ul>
+               </div>
+
+               <div style={{marginTop:18}}>
+                <h4 style={{
+                 display:'flex',
+                 alignItems:'center',
+                 gap:8
+                }}>
+                 <PackageCheck size={17}/>
+                 Entregables
+                </h4>
+
+                <ul>
+                 {step.deliverables?.map((item:string,j:number)=>(
+                  <li key={j}>{item}</li>
+                 ))}
+                </ul>
+               </div>
+
+               <div style={{marginTop:18}}>
+                <h4 style={{
+                 display:'flex',
+                 alignItems:'center',
+                 gap:8
+                }}>
+                 <Wrench size={17}/>
+                 Herramientas y tecnologías
+                </h4>
+
+                <ul>
+                 {step.tools?.map((item:string,j:number)=>(
+                  <li key={j}>{item}</li>
+                 ))}
+                </ul>
+               </div>
+
+               <div style={{marginTop:18}}>
+                <h4 style={{
+                 display:'flex',
+                 alignItems:'center',
+                 gap:8
+                }}>
+                 <Lightbulb size={17}/>
+                 Resultado esperado
+                </h4>
+
+                <p>
+                 {step.expected_result||'Pendiente de definición.'}
+                </p>
+               </div>
+
+               <div style={{marginTop:18}}>
+                <h4 style={{
+                 display:'flex',
+                 alignItems:'center',
+                 gap:8
+                }}>
+                 <CircleCheck size={17}/>
+                 Criterio de validación
+                </h4>
+
+                <p>
+                 {step.validation_criteria||'Pendiente de definición.'}
+                </p>
+               </div>
+              </article>
+             ))
+            }
+           </div>
+
+           <h3>7. Supuestos y brechas</h3>
+
+           <ul>
+            {result.assumptions_and_gaps?.map((item:any,i:number)=>(
+             <li key={i}>
+              {typeof item==='string'
+               ?item
+               :item.description||item.assumption||JSON.stringify(item)}
+             </li>
+            ))}
+           </ul>
+
+           <h3>8. Requisitos identificados</h3>
+
+           {result.requirements?.map((item:any,i:number)=>(
+            <article className="requirement" key={item.id||i}>
+             <small>
+              {item.id} · {item.category} · Prioridad: {item.priority||'Por definir'}
+             </small>
+             <b>{item.title}</b>
+             <p>{item.description}</p>
+            </article>
+           ))}
+
+           <div className="panel" style={{marginTop:25}}>
+            <small>VALIDACIÓN DEL CONSULTOR</small>
+            <h3>Revisión humana</h3>
+
+            <p>
+             {result.disclaimer||'Este diagnóstico es una propuesta generada por IA y requiere revisión y aprobación del consultor.'}
+            </p>
+
+            {reviewStatus==='corrections_requested'&&(
+             <p style={{color:'#9a6825'}}>
+              <AlertCircle size={16}/>
+              Correcciones solicitadas. El diagnóstico sigue pendiente de revisión.
+             </p>
+            )}
+
+            <div style={{
+             display:'flex',
+             gap:10,
+             flexWrap:'wrap',
+             marginTop:20
+            }}>
+             <button
+              className="primary"
+              onClick={()=>changeStatus('approved')}
+             >
+              <Check size={16}/>
+              Aprobar diagnóstico
+             </button>
+
+             <button
+              onClick={()=>changeStatus('corrections_requested')}
+             >
+              <AlertCircle size={16}/>
+              Solicitar correcciones
+             </button>
+            </div>
+
+            {error&&(
+             <p className="error" role="alert">{error}</p>
+            )}
+           </div>
+          </>
+         )}
+        </section>
+       )}
+      </>
+     )}
+
+     {page==='Datos y análisis'&&(
+      <Empty
+       icon={Database}
+       title="El espacio de análisis está preparado"
+       text="La próxima etapa incorporará carga segura de archivos, perfilado, calidad de datos, KPIs y análisis reproducibles."
+      />
+     )}
+
+     {page==='Clientes y proyectos'&&(
+      <Empty
+       icon={BriefcaseBusiness}
+       title="Tu cartera de proyectos empieza acá"
+       text="La gestión persistente de clientes, proyectos, usuarios y permisos se incorporará en la siguiente etapa."
+      />
+     )}
+
+     <footer>
+      AURA · BUSINESS INTELLIGENCE CONSULTANT
+      <span>BUILD 0.3.0 · DEVELOPMENT PREVIEW</span>
+     </footer>
+    </section>
+   </main>
+  </div>
+ );
 }
 
 function Empty({icon:Icon,title,text}:any){
- return <div className="empty">
-  <Icon/><h2>{title}</h2><p>{text}</p>
-  <small>PRÓXIMA ETAPA DE IMPLEMENTACIÓN</small>
- </div>;
+ return (
+  <div className="empty">
+   <Icon/>
+   <h2>{title}</h2>
+   <p>{text}</p>
+   <small>PRÓXIMA ETAPA DE IMPLEMENTACIÓN</small>
+  </div>
+ );
 }
