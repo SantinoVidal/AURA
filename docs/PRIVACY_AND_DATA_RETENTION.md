@@ -28,7 +28,7 @@ La retención debe configurarse y comunicarse antes del lanzamiento:
 - Metadatos de límites por usuario y hashes HMAC de IP: purga automática diaria de registros con más de 48 horas (pg_cron, 03:17 UTC).
 - Logs técnicos: evitar contenido de archivos, prompts, tokens o respuestas completas; definir un máximo de 30 días en el proveedor.
 - Backups: sujetarse al ciclo de expiración del proveedor y documentarse.
-Al guardar un análisis, la aplicación conserva en Supabase el resultado, los perfiles y una muestra de hasta 100 filas. El usuario debe poder revisar y eliminar cada elemento desde su historial. No se ejecuta borrado automático de registros empresariales en esta entrega para evitar pérdida irreversible de trabajo. El SQL de mantenimiento permite purgar exclusivamente hashes de IP antiguos.
+Al guardar un análisis, la aplicación conserva en Supabase el resultado, los perfiles y una muestra de hasta 100 filas. El usuario debe poder revisar y eliminar cada elemento desde su historial. No se ejecuta borrado automático de registros empresariales en esta entrega para evitar pérdida irreversible de trabajo. El job programado purga hashes HMAC de IP y contadores de rate limit antiguos; no elimina datos empresariales ni archivos del usuario.
 
 ## Derechos y solicitudes
 Implementar un canal visible para acceso, rectificación, actualización y eliminación de datos, además de un procedimiento para cerrar la cuenta y eliminar los datos asociados. Verificar que las solicitudes cubran tablas, archivos de Storage, logs y copias de seguridad dentro de los límites del proveedor.
@@ -38,7 +38,7 @@ Implementar un canal visible para acceso, rectificación, actualización y elimi
 - Claves Gemini solo en variables de entorno del backend.
 - Supabase anon key solo en frontend; su seguridad depende de RLS.
 - Verificación de sesión en las funciones de IA.
-- Límites por usuario y por IP antes de llamar a Gemini.
+- Límites por usuario y por IP antes de llamar a Gemini. El RPC nuevo de usuario acepta únicamente llamadas del rol de servicio; una función de compatibilidad temporal conserva el límite fijo 10/600 para la versión de producción anterior.
 - No almacenar direcciones IP sin procesar: se guarda HMAC-SHA256 con secreto del servidor.
 - Respuestas de IA y datos privados con Cache-Control: no-store.
 - Revisar periódicamente RLS, grants, RPC SECURITY DEFINER y políticas de Storage con el script de auditoría.
