@@ -5,7 +5,8 @@ const MODEL = "gemini-3.5-flash-lite";
 const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const MAX_BODY_SIZE = 100000;
-const MAX_DATASET_ROWS = 500;
+// Keep the server-side limit aligned with the 100-row consent shown in the UI.
+const MAX_DATASET_ROWS = 100;
 const MAX_SERIALIZED_SIZE = 80000;
 
 const RATE_LIMIT_MAX_REQUESTS = 10;
@@ -214,7 +215,7 @@ export const handler = async (event) => {
     )
   ) {
     return jsonResponse(400, {
-      error: "El conjunto de datos no es válido o supera las 500 filas."
+      error: "El conjunto de datos no es válido o supera las 100 filas."
     });
   }
 

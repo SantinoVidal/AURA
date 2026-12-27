@@ -429,3 +429,29 @@ test("IP rate limit: fails closed without a dedicated 32-byte secret", async () 
     else process.env.IP_RATE_LIMIT_SECRET = previousSecret;
   }
 });
+
+
+test("data analysis: rejects samples above the 100-row consent limit before rate limiting or Gemini", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).endsWith("/auth/v1/user")) {
+      return jsonResponse(200, { id: "user-test-id" });
+    }
+    throw new Error("No rate-limit or Gemini request should occur for an oversized sample");
+  };
+  try {
+    const response = await dataAnalysisHandler(
+      request({ dataset: Array.from({ length: 101 }, (_, index) => ({ row: index + 1 })) })
+    );
+    assert.equal(response.statusCode, 400);
+    assert.match(JSON.parse(response.body).error, /100 filas/);
+    assert.equal(calls.length, 1);
+    assert.equal(calls.some(url => url.includes("generativelanguage.googleapis.com")), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment();
+  }
+});
