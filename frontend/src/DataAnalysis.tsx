@@ -915,12 +915,12 @@ export default function DataAnalysis({ user }: Props) {
   ];
 
   const analysisSections = [
-    { key: 'patterns', title: 'Patrones identificados', icon: '📊' },
-    { key: 'anomalies', title: 'Anomalías detectadas', icon: '⚠️' },
-    { key: 'data_quality', title: 'Calidad de los datos', icon: '🔎' },
-    { key: 'opportunities', title: 'Oportunidades identificadas', icon: '💡' },
-    { key: 'limitations', title: 'Limitaciones del análisis', icon: '📌' },
-    { key: 'next_steps', title: 'Próximos pasos', icon: '🚀' }
+    { key: 'patterns', title: 'Patrones identificados', icon: Activity },
+    { key: 'anomalies', title: 'Anomalías detectadas', icon: AlertCircle },
+    { key: 'data_quality', title: 'Calidad de los datos', icon: CheckCircle2 },
+    { key: 'opportunities', title: 'Oportunidades identificadas', icon: Sparkles },
+    { key: 'limitations', title: 'Limitaciones del análisis', icon: Database },
+    { key: 'next_steps', title: 'Próximos pasos', icon: History }
   ];
 
   return (
@@ -1082,6 +1082,8 @@ export default function DataAnalysis({ user }: Props) {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
+                  role="tab"
+                  aria-selected={activeTab === tab}
                   className={`rounded-lg px-3 py-2 text-sm transition ${
                     activeTab === tab
                       ? 'bg-violet-600 text-white'
@@ -1528,7 +1530,7 @@ export default function DataAnalysis({ user }: Props) {
                     return (
                       <section key={section.key}>
                         <h3 className="font-semibold mb-3 flex items-center gap-2">
-                          <span>{section.icon}</span>
+                          <section.icon size={19} className="aura-result-section-icon" />
                           {section.title}
                         </h3>
 
