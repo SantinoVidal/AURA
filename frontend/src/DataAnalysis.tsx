@@ -10,6 +10,8 @@ import { supabase } from './lib/supabase';
 
 type DataRow = Record<string, unknown>;
 
+const ROW_NUMBER_FIELD = '__aura_row_number';
+
 type ColumnProfile = {
   name: string;
   type: string;
@@ -78,10 +80,12 @@ function parseCSV(text: string): DataRow[] {
   const semicolonCount = (firstLine.match(/;/g) || []).length;
   const delimiter = semicolonCount > commaCount ? ';' : ',';
 
-  const rows: string[][] = [];
+  const records: { values: string[]; line: number }[] = [];
   let currentRow: string[] = [];
   let currentValue = '';
   let insideQuotes = false;
+  let physicalLine = 1;
+  let rowStartLine = 1;
 
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
@@ -96,33 +100,102 @@ function parseCSV(text: string): DataRow[] {
     } else if (char === delimiter && !insideQuotes) {
       currentRow.push(currentValue);
       currentValue = '';
-    } else if ((char === '\n' || char === '\r') && !insideQuotes) {
-      if (char === '\r' && text[i + 1] === '\n') i++;
-      currentRow.push(currentValue);
-      if (currentRow.some(value => value.trim() !== '')) rows.push(currentRow);
-      currentRow = [];
-      currentValue = '';
+    } else if (char === '\n' || char === '\r') {
+      const isCRLF = char === '\r' && text[i + 1] === '\n';
+
+      if (insideQuotes) {
+        currentValue += char;
+
+        if (isCRLF) {
+          currentValue += '\n';
+          i++;
+        }
+
+        physicalLine++;
+      } else {
+        currentRow.push(currentValue);
+
+        if (currentRow.some(value => value.trim() !== '')) {
+          records.push({
+            values: currentRow,
+            line: rowStartLine
+          });
+        }
+
+        currentRow = [];
+        currentValue = '';
+
+        if (isCRLF) i++;
+
+        physicalLine++;
+        rowStartLine = physicalLine;
+      }
     } else {
       currentValue += char;
     }
   }
 
   currentRow.push(currentValue);
-  if (currentRow.some(value => value.trim() !== '')) rows.push(currentRow);
 
-  if (rows.length < 2) return [];
+  if (currentRow.some(value => value.trim() !== '')) {
+    records.push({
+      values: currentRow,
+      line: rowStartLine
+    });
+  }
 
-  const headers = rows[0].map((header, index) =>
+  if (records.length < 2) return [];
+
+  const headers = records[0].values.map((header, index) =>
     header.trim() || `Columna ${index + 1}`
   );
 
-  return rows.slice(1).map(row => {
+  return records.slice(1).map(record => {
     const item: DataRow = {};
+
     headers.forEach((header, index) => {
-      item[header] = row[index]?.trim() ?? '';
+      item[header] = record.values[index]?.trim() ?? '';
     });
+
+    item[ROW_NUMBER_FIELD] = record.line;
+
     return item;
   });
+}
+
+function parseWorksheet(sheet: XLSX.WorkSheet): DataRow[] {
+  if (!sheet['!ref']) return [];
+
+  const range = XLSX.utils.decode_range(sheet['!ref']);
+
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+    header: 1,
+    defval: '',
+    blankrows: true,
+    raw: false
+  });
+
+  if (!matrix.length) return [];
+
+  const headers = matrix[0].map((header, index) =>
+    String(header ?? '').trim() || `Columna ${index + 1}`
+  );
+
+  return matrix.slice(1).map((values, index) => {
+    const item: DataRow = {};
+
+    headers.forEach((header, columnIndex) => {
+      item[header] = values[columnIndex] ?? '';
+    });
+
+    item[ROW_NUMBER_FIELD] = range.s.r + index + 2;
+
+    return item;
+  }).filter(row =>
+    Object.entries(row).some(([key, value]) =>
+      key !== ROW_NUMBER_FIELD && !isMissing(value)
+    )
+  );
 }
 
 function getValueType(values: unknown[]): string {
@@ -148,7 +221,9 @@ function getValueType(values: unknown[]): string {
 function profileData(rows: DataRow[]): ColumnProfile[] {
   if (!rows.length) return [];
 
-  const columns = Object.keys(rows[0]);
+  const columns = Object.keys(rows[0]).filter(
+    name => name !== ROW_NUMBER_FIELD
+  );
 
   return columns.map(name => {
     const values = rows.map(row => row[name]);
@@ -233,6 +308,22 @@ function isMissing(value: unknown): boolean {
   return value === null || value === undefined || String(value).trim() === '';
 }
 
+function getOriginalRowNumber(row: DataRow, index: number): number {
+  const value = Number(row[ROW_NUMBER_FIELD]);
+
+  return Number.isFinite(value) && value > 0
+    ? value
+    : index + 2;
+}
+
+function normalizeColumnName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 export default function DataAnalysis({ user }: Props) {
   const [rows, setRows] = useState<DataRow[]>([]);
   const [fileName, setFileName] = useState('');
@@ -256,6 +347,13 @@ export default function DataAnalysis({ user }: Props) {
 
   const profiles = useMemo(() => profileData(rows), [rows]);
 
+  const columns = useMemo(
+    () => rows.length
+      ? Object.keys(rows[0]).filter(name => name !== ROW_NUMBER_FIELD)
+      : [],
+    [rows]
+  );
+
   const missingTotal = useMemo(
     () => profiles.reduce((total, column) => total + column.missing, 0),
     [profiles]
@@ -267,7 +365,7 @@ export default function DataAnalysis({ user }: Props) {
 
     rows.forEach(row => {
       const key = JSON.stringify(
-        Object.keys(row).sort().map(key => row[key] ?? '')
+        columns.map(column => row[column] ?? '')
       );
 
       if (seen.has(key)) duplicates++;
@@ -275,7 +373,7 @@ export default function DataAnalysis({ user }: Props) {
     });
 
     return duplicates;
-  }, [rows]);
+  }, [rows, columns]);
 
   const filteredRows = useMemo(() => {
     if (!search.trim()) return rows;
@@ -283,16 +381,11 @@ export default function DataAnalysis({ user }: Props) {
     const query = search.toLowerCase();
 
     return rows.filter(row =>
-      Object.values(row).some(value =>
-        String(value ?? '').toLowerCase().includes(query)
+      columns.some(column =>
+        String(row[column] ?? '').toLowerCase().includes(query)
       )
     );
-  }, [rows, search]);
-
-  const columns = useMemo(
-    () => (rows.length ? Object.keys(rows[0]) : []),
-    [rows]
-  );
+  }, [rows, columns, search]);
 
   // VALIDACIONES AUTOMÁTICAS SOBRE LOS DATOS ORIGINALES
   const validationFindings = useMemo<ValidationFinding[]>(() => {
@@ -300,13 +393,16 @@ export default function DataAnalysis({ user }: Props) {
 
     const findings: ValidationFinding[] = [];
 
-    // 1. Duplicados exactos: compara todas las columnas.
+    // 1. Duplicados exactos: compara todas las columnas reales.
     const duplicateGroups = new Map<string, number[]>();
 
     rows.forEach((row, index) => {
-      const key = JSON.stringify(columns.map(column => row[column] ?? ''));
+      const key = JSON.stringify(
+        columns.map(column => row[column] ?? '')
+      );
+
       const positions = duplicateGroups.get(key) || [];
-      positions.push(index + 2);
+      positions.push(getOriginalRowNumber(row, index));
       duplicateGroups.set(key, positions);
     });
 
@@ -322,7 +418,7 @@ export default function DataAnalysis({ user }: Props) {
         columns: columns.join(', '),
         evidence: `${positions.length} apariciones idénticas.`,
         impact: 'Puede inflar cantidades, totales y métricas agregadas si los registros se contabilizan más de una vez.',
-        action: 'Verificar si son duplicaciones accidentales antes de eliminar registros.',
+        action: 'Revisar los registros originales y confirmar si son duplicaciones accidentales antes de realizar cualquier eliminación.',
         severity: 'high'
       });
     });
@@ -332,7 +428,11 @@ export default function DataAnalysis({ user }: Props) {
       if (!profile.missing) return;
 
       const affectedRows = rows
-        .map((row, index) => isMissing(row[profile.name]) ? index + 2 : null)
+        .map((row, index) =>
+          isMissing(row[profile.name])
+            ? getOriginalRowNumber(row, index)
+            : null
+        )
         .filter((value): value is number => value !== null);
 
       findings.push({
@@ -349,10 +449,17 @@ export default function DataAnalysis({ user }: Props) {
       });
     });
 
-    // 3. Identificadores repetidos: se informan, pero no se consideran errores automáticamente.
-    const idColumns = columns.filter(column =>
-      /(id|identificador|codigo|código|venta|factura|pedido|transaccion|transacción)/i.test(column)
-    );
+    // 3. Identificadores repetidos.
+    // Se informan como observaciones, no como errores automáticos.
+    const idColumns = columns.filter(column => {
+      const normalized = normalizeColumnName(column);
+
+      return (
+        /(^|[\s_-])(id|identificador|codigo|nro|numero|num)([\s_-]|$)/.test(normalized) ||
+        /^(id|codigo|nro|numero|num)[\s_-]/.test(normalized) ||
+        /^(venta|factura|pedido|transaccion)[\s_-]?(id|codigo|nro|numero)$/.test(normalized)
+      );
+    });
 
     idColumns.forEach(column => {
       const counts = new Map<string, number[]>();
@@ -362,7 +469,7 @@ export default function DataAnalysis({ user }: Props) {
         if (!value) return;
 
         const positions = counts.get(value) || [];
-        positions.push(index + 2);
+        positions.push(getOriginalRowNumber(row, index));
         counts.set(value, positions);
       });
 
@@ -384,7 +491,7 @@ export default function DataAnalysis({ user }: Props) {
         evidence: examples.map(([value, positions]) =>
           `${value} (${positions.length} apariciones)`
         ).join(', '),
-        impact: 'La repetición puede ser legítima cuando una venta, factura o pedido contiene varias líneas de productos. También puede indicar inconsistencias si el identificador debería ser único.',
+        impact: 'La repetición puede ser legítima cuando un cliente realiza varias operaciones o una venta contiene varias líneas de productos. También puede indicar inconsistencias si el identificador debería ser único.',
         action: 'Comprobar el modelo de datos y determinar si el identificador representa una operación completa o una línea individual antes de tratarlo como error.',
         severity: 'info'
       });
@@ -440,6 +547,9 @@ export default function DataAnalysis({ user }: Props) {
     setWorkbook(null);
     setSheets([]);
     setSelectedSheet('');
+    setRows([]);
+    setFileName('');
+    setFileType('');
 
     if (file.size > 20 * 1024 * 1024) {
       setError('El archivo supera el límite de 20 MB.');
@@ -458,6 +568,7 @@ export default function DataAnalysis({ user }: Props) {
 
         if (!parsed.length) {
           setError('No se encontraron datos. Revisá el formato del archivo.');
+          setFileName('');
           return;
         }
 
@@ -471,6 +582,7 @@ export default function DataAnalysis({ user }: Props) {
 
         if (!sheetNames.length) {
           setError('El archivo Excel no contiene hojas.');
+          setFileName('');
           return;
         }
 
@@ -479,12 +591,11 @@ export default function DataAnalysis({ user }: Props) {
         setSelectedSheet(sheetNames[0]);
 
         const sheet = parsedWorkbook.Sheets[sheetNames[0]];
-        const parsed = XLSX.utils.sheet_to_json<DataRow>(sheet, {
-          defval: ''
-        });
+        const parsed = parseWorksheet(sheet);
 
         if (!parsed.length) {
           setError('La hoja seleccionada no contiene datos.');
+          setFileName('');
           return;
         }
 
@@ -493,10 +604,13 @@ export default function DataAnalysis({ user }: Props) {
         setActiveTab('Vista previa');
       } else {
         setError('Formato no compatible. Usá CSV, XLSX o XLS.');
+        setFileName('');
       }
     } catch (err) {
       console.error(err);
       setError('No se pudo leer el archivo. Revisá que no esté dañado.');
+      setRows([]);
+      setFileName('');
     }
   }
 
@@ -504,15 +618,14 @@ export default function DataAnalysis({ user }: Props) {
     if (!workbook) return;
 
     const sheet = workbook.Sheets[name];
-
-    const parsed = XLSX.utils.sheet_to_json<DataRow>(sheet, {
-      defval: ''
-    });
+    const parsed = parseWorksheet(sheet);
 
     setSelectedSheet(name);
     setRows(parsed);
     setAnalysis(null);
     setSearch('');
+    setMessage('');
+    setError('');
   }
 
   async function runAnalysis() {
@@ -549,12 +662,6 @@ export default function DataAnalysis({ user }: Props) {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          fileName,
-          rowCount: rows.length,
-          columnCount: columns.length,
-          columns: profiles,
-          sample,
-          // Formato requerido por la función de Netlify.
           dataset: sample,
           metadata: {
             file_name: fileName,
@@ -873,7 +980,10 @@ export default function DataAnalysis({ user }: Props) {
           type="file"
           accept=".csv,.txt,.xlsx,.xls"
           className="hidden"
-          onChange={event => handleFile(event.target.files?.[0])}
+          onChange={event => {
+            handleFile(event.target.files?.[0]);
+            event.target.value = '';
+          }}
         />
 
         <button
@@ -941,7 +1051,7 @@ export default function DataAnalysis({ user }: Props) {
               { label: 'Filas', value: rows.length, icon: Table2 },
               { label: 'Columnas', value: columns.length, icon: Database },
               { label: 'Valores faltantes', value: missingTotal, icon: AlertCircle },
-              { label: 'Duplicados', value: duplicateCount, icon: RefreshCw }
+              { label: 'Duplicados exactos', value: duplicateCount, icon: RefreshCw }
             ].map(item => (
               <div key={item.label} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
                 <div className="flex items-center justify-between text-slate-400">
@@ -1014,6 +1124,9 @@ export default function DataAnalysis({ user }: Props) {
                 <table className="w-full text-left text-sm">
                   <thead className="sticky top-0 bg-slate-950">
                     <tr>
+                      <th className="whitespace-nowrap border-b border-slate-800 px-4 py-3 font-semibold text-slate-300">
+                        Fila original
+                      </th>
                       {columns.map(column => (
                         <th key={column} className="whitespace-nowrap border-b border-slate-800 px-4 py-3 font-semibold text-slate-300">
                           {column}
@@ -1024,7 +1137,10 @@ export default function DataAnalysis({ user }: Props) {
 
                   <tbody>
                     {filteredRows.slice(0, 200).map((row, index) => (
-                      <tr key={index} className="border-b border-slate-800/60 hover:bg-slate-800/40">
+                      <tr key={`${getOriginalRowNumber(row, index)}-${index}`} className="border-b border-slate-800/60 hover:bg-slate-800/40">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                          {getOriginalRowNumber(row, rows.indexOf(row))}
+                        </td>
                         {columns.map(column => (
                           <td key={column} className="max-w-[240px] truncate px-4 py-3 text-slate-400">
                             {String(row[column] ?? '') || (
@@ -1324,7 +1440,6 @@ export default function DataAnalysis({ user }: Props) {
                     </section>
                   )}
 
-                  {/* VALIDACIONES CALCULADAS DIRECTAMENTE SOBRE EL ARCHIVO */}
                   <section>
                     <h3 className="font-semibold mb-3 flex items-center gap-2">
                       <CheckCircle2 size={18} className="text-emerald-400" />
