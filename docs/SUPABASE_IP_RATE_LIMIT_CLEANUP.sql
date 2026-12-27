@@ -3,5 +3,8 @@
 select cron.schedule(
   'aura-ip-rate-limit-cleanup',
   '17 3 * * *',
-  $$delete from public.aura_ip_rate_limits where updated_at < now() - interval '48 hours'$$
+  $begin
+  delete from public.aura_ip_rate_limits where updated_at < now() - interval '48 hours';
+  delete from public.aura_rate_limits where window_started_at < now() - interval '48 hours';
+end$
 );
