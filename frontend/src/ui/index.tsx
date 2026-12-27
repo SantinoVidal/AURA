@@ -18,7 +18,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button ref={ref} type="button" {...props} disabled={disabled || loading} aria-busy={loading || undefined}
       className={`btn btn-${variant}${compact ? ' btn-compact' : ''}${children ? '' : ' btn-icon'} ${className}`}>
       {loading ? <LoaderCircle size={18} className="spin" aria-hidden /> : Icon && <Icon size={18} aria-hidden />}
-      {children}
+      {typeof children === 'string' ? tr(children) : children}
     </button>
   );
 });
@@ -56,7 +56,7 @@ export function PageHeader({ title, description, actions, back }: { title: strin
       <div>
         {back}
         <h1>{tr(title)}</h1>
-        {description && <p>{description}</p>}
+        {description && <p>{typeof description === 'string' ? tr(description) : description}</p>}
       </div>
       {actions && <div className="page-actions">{actions}</div>}
     </header>
@@ -71,7 +71,7 @@ export function Panel({ title, description, actions, children, className = '', f
     <section className={`panel ${flush ? 'panel-flush' : ''} ${className}`}>
       {(title || actions) && (
         <div className="panel-head">
-          <div>{title && <h2>{typeof title === 'string' ? tr(title) : title}</h2>}{description && <p>{description}</p>}</div>
+          <div>{title && <h2>{typeof title === 'string' ? tr(title) : title}</h2>}{description && <p>{typeof description === 'string' ? tr(description) : description}</p>}</div>
           {actions && <div className="row">{actions}</div>}
         </div>
       )}
@@ -82,7 +82,8 @@ export function Panel({ title, description, actions, children, className = '', f
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
+  const { tr } = useI18n();
+  return <span className={`badge badge-${tone}`}>{typeof children === 'string' ? tr(children) : children}</span>;
 }
 
 export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIcon; title: string; text: string; action?: ReactNode }) {
@@ -135,23 +136,25 @@ export function Tabs<T extends string>({ label, tabs, value, onChange }: { label
 }
 
 export function Meter({ label, value, max, detail }: { label: string; value: number; max: number; detail: string }) {
+  const { tr } = useI18n();
   const percent = max ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div className="meter">
-      <div className="meter-head"><span>{label}</span><span>{detail}</span></div>
+      <div className="meter-head"><span>{tr(label)}</span><span>{detail}</span></div>
       <div className="meter-track" aria-hidden><div style={{ width: `${percent}%` }} /></div>
     </div>
   );
 }
 
 export function Stats({ items }: { items: { label: string; value: ReactNode; note?: string }[] }) {
+  const { tr } = useI18n();
   return (
     <dl className="stats">
       {items.map(item => (
         <div key={item.label}>
-          <dt>{item.label}</dt>
+          <dt>{tr(item.label)}</dt>
           <dd>{item.value}</dd>
-          {item.note && <small>{item.note}</small>}
+          {item.note && <small>{tr(item.note)}</small>}
         </div>
       ))}
     </dl>
