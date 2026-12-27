@@ -1,0 +1,157 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { handler as dataAnalysisHandler } from "../netlify/functions/data-analysis.mjs";
+import { handler as translationHandler } from "../netlify/functions/translation.mjs";
+
+const originalEnv = {
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
+  SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+  VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY,
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY
+};
+
+function configureEnvironment() {
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_ANON_KEY = "test-anon-key";
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+}
+
+function restoreEnvironment() {
+  for (const [key, value] of Object.entries(originalEnv)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+}
+
+function jsonResponse(status, body) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body
+  };
+}
+
+function request(body, authorization = "Bearer test-user-token") {
+  return {
+    httpMethod: "POST",
+    headers: authorization ? { authorization } : {},
+    body: JSON.stringify(body)
+  };
+}
+
+test("data analysis: if the rate limit is reached, Gemini is never called", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+
+    if (String(url).endsWith("/auth/v1/user")) {
+      return jsonResponse(200, { id: "user-test-id" });
+    }
+
+    if (String(url).endsWith("/rpc/consume_data_analysis_rate_limit")) {
+      return jsonResponse(200, [{
+        allowed: false,
+        remaining: 0,
+        reset_at: new Date(Date.now() + 600000).toISOString()
+      }]);
+    }
+
+    throw new Error("Unexpected external request: " + url);
+  };
+
+  try {
+    const response = await dataAnalysisHandler(
+      request({ dataset: [{ value: 1 }] })
+    );
+
+    assert.equal(response.statusCode, 429);
+    assert.equal(JSON.parse(response.body).remaining, 0);
+    assert.equal(
+      calls.some(url => url.includes("generativelanguage.googleapis.com")),
+      false,
+      "Gemini must not be called after a denied rate-limit result"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment();
+  }
+});
+
+test("translation: if the rate limit is reached, Gemini is never called", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+
+    if (String(url).endsWith("/auth/v1/user")) {
+      return jsonResponse(200, { id: "user-test-id" });
+    }
+
+    if (String(url).endsWith("/rpc/consume_data_analysis_rate_limit")) {
+      return jsonResponse(200, [{
+        allowed: false,
+        remaining: 0,
+        reset_at: new Date(Date.now() + 600000).toISOString()
+      }]);
+    }
+
+    throw new Error("Unexpected external request: " + url);
+  };
+
+  try {
+    const response = await translationHandler(
+      request({
+        company_name: "Empresa de prueba",
+        industry: "Comercio",
+        challenge: "Las ventas han disminuido durante los últimos meses.",
+        desired_outcome: "Comprender las causas y definir acciones."
+      })
+    );
+
+    assert.equal(response.statusCode, 429);
+    assert.equal(JSON.parse(response.body).remaining, 0);
+    assert.equal(
+      calls.some(url => url.includes("generativelanguage.googleapis.com")),
+      false,
+      "Gemini must not be called after a denied rate-limit result"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment();
+  }
+});
+
+test("translation: una solicitud sin sesión se rechaza antes de llamar servicios externos", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+
+  globalThis.fetch = async () => {
+    fetchCalls += 1;
+    throw new Error("No external call should be made");
+  };
+
+  try {
+    const response = await translationHandler(
+      request({
+        company_name: "Empresa de prueba",
+        industry: "Comercio",
+        challenge: "Las ventas han disminuido durante los últimos meses.",
+        desired_outcome: "Comprender las causas y definir acciones."
+      }, "")
+    );
+
+    assert.equal(response.statusCode, 401);
+    assert.equal(fetchCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment();
+  }
+});
