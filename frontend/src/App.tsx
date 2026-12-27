@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {Activity,ArrowRight,BarChart3,BriefcaseBusiness,Check,CircleHelp,Database,Layers3,Lightbulb,Menu,MessageSquareText,ShieldCheck,Sparkles,Target} from 'lucide-react';
 const API=import.meta.env.VITE_API_URL||(import.meta.env.DEV?'http://localhost:8000':'');
 export default function App(){
