@@ -924,8 +924,8 @@ export default function DataAnalysis({ user }: Props) {
   ];
 
   return (
-    <div className="aura-analysis space-y-6 text-slate-100">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="aura-analysis aura-data-workspace space-y-6 text-slate-100">
+      <div className="aura-analysis-heading flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-violet-400 mb-2">
             <Database size={18} />
@@ -972,8 +972,8 @@ export default function DataAnalysis({ user }: Props) {
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 md:p-6">
-        <div className="flex items-center gap-3 mb-4">
+      <div className="aura-upload-card rounded-2xl border border-slate-800 bg-slate-900/60 p-5 md:p-6">
+        <div className="aura-upload-heading flex items-center gap-3 mb-4">
           <div className="rounded-xl bg-violet-500/15 p-3 text-violet-400">
             <Upload size={22} />
           </div>
@@ -998,7 +998,7 @@ export default function DataAnalysis({ user }: Props) {
 
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="w-full rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/50 px-5 py-10 text-center transition hover:border-violet-500/60 hover:bg-violet-500/5"
+          className="aura-dropzone w-full rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/50 px-5 py-10 text-center transition hover:border-violet-500/60 hover:bg-violet-500/5"
         >
           <FileSpreadsheet size={34} className="mx-auto mb-3 text-violet-400" />
           <span className="block font-semibold">
@@ -1057,7 +1057,7 @@ export default function DataAnalysis({ user }: Props) {
 
       {rows.length > 0 && (
         <div ref={workAreaRef} className="space-y-5 scroll-mt-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="aura-analysis-metrics grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
               { label: 'Filas', value: rows.length, icon: Table2 },
               { label: 'Columnas', value: columns.length, icon: Database },
@@ -1076,8 +1076,8 @@ export default function DataAnalysis({ user }: Props) {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
+          <div className="aura-analysis-toolbar flex flex-wrap items-center justify-between gap-3">
+            <div className="aura-analysis-tabs flex flex-wrap gap-2" role="tablist" aria-label="Secciones del análisis">
               {tabs.map(tab => (
                 <button
                   key={tab}
@@ -1637,7 +1637,7 @@ export default function DataAnalysis({ user }: Props) {
       )}
 
       {activeTab === 'Historial' && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+        <div className="aura-history-panel rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
           <div className="flex items-center justify-between gap-3 mb-5">
             <div>
               <h2 className="font-semibold">Historial de análisis</h2>
