@@ -708,7 +708,9 @@ Construí un diagnóstico preliminar específico para este caso.
     },
     {
       "X-RateLimit-Limit": "10",
-      "X-RateLimit-Remaining": String(rateLimit.remaining)
+      "X-RateLimit-Remaining": String(rateLimit.remaining),
+        "X-RateLimit-IP-Limit": "60",
+        "X-RateLimit-IP-Remaining": String(ipLimit.remaining)
     }
   );
 };
