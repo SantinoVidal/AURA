@@ -101,7 +101,7 @@ export function Clients() {
 }
 
 export function ClientDetail() {
-  const { tr } = useI18n();
+  const { tr, language } = useI18n();
   const { id } = useParams();
   const { clients, projects, diagnoses, loading } = useWorkspace();
   const { removeClient } = useRemove();
