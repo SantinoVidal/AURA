@@ -25,6 +25,11 @@ jobs:
         working-directory: frontend
         run: npm install
 
+      - name: Report high and critical frontend dependency advisories
+        working-directory: frontend
+        run: |
+          npm audit --json > /tmp/aura-npm-audit.json || true
+          node -e 'const a=require("/tmp/aura-npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) if (["high","critical"].includes(v.severity)) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via || []).map(x => typeof x === "string" ? x : {title:x.title,url:x.url,range:x.range})}));'
       - name: Build frontend
         working-directory: frontend
         run: npm run build
