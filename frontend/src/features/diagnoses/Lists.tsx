@@ -11,7 +11,7 @@ function DiagnosisTable({ items, dateLabel, date }: { items: Diagnosis[]; dateLa
   const { clientName, projectName } = useWorkspace();
   return (
     <table className="table table-stack">
-      <thead><tr><th>{tr('Empresa')}</th><th>{tr('Cliente')}</th><th>{tr('Proyecto')}</th><th>{tr('Estado')}</th><th>{dateLabel}</th></tr></thead>
+      <thead><tr><th>{tr('Empresa')}</th><th>{tr('Cliente')}</th><th>{tr('Proyecto')}</th><th>{tr('Estado')}</th><th>{tr(dateLabel)}</th></tr></thead>
       <tbody>
         {items.map(item => {
           const status = diagnosisStatus(item.status);
@@ -24,7 +24,7 @@ function DiagnosisTable({ items, dateLabel, date }: { items: Diagnosis[]; dateLa
               <td data-label={tr("Cliente")}>{tr(clientName(item.client_id))}</td>
               <td data-label={tr("Proyecto")}>{tr(projectName(item.project_id))}</td>
               <td data-label={tr("Estado")}><Badge tone={status.tone}>{tr(status.label)}</Badge></td>
-              <td data-label={dateLabel} className="num">{formatDate(date(item), language === 'en' ? 'en-US' : 'es-AR')}</td>
+              <td data-label={tr(dateLabel)} className="num">{formatDate(date(item), language === 'en' ? 'en-US' : 'es-AR')}</td>
             </tr>
           );
         })}
