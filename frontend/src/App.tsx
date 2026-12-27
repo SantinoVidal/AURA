@@ -1193,7 +1193,7 @@ export default function App() {
                 approved.length === 0 ? <Empty icon={Archive} title="Todavía no hay aprobados" text="Cuando apruebes un diagnóstico, aparecerá en esta cartera." /> :
                   <div style={{ display: 'grid', gap: 14 }}>
                     {approved.map(item => (
-                      <article className="panel" key={item.id}>
+                      <article className="panel aura-approved-card" key={item.id}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                           <div>
                             <small>{item.industry}</small>
