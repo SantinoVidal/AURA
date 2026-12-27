@@ -219,6 +219,29 @@ Object.assign(englishText, {
   'Modelo utilizado:':'Model used:',
   'Importancia:':'Importance:'
 });
+Object.assign(englishText, {
+  'Creación':'Created','Aprobación':'Approval','Correcciones solicitadas':'Changes requested',
+  'Creado el':'Created on','Aprobado el':'Approved on','Secciones del diagnóstico':'Diagnostic sections',
+  'Pedido original':'Original request','Problema':'Problem','Resultado buscado':'Desired outcome',
+  'Registrar solicitud':'Submit request','¿Qué necesita corregirse?':'What needs to be corrected?',
+  'Queda guardado en el diagnóstico y en su historial.':'This is saved in the diagnosis and its history.',
+  'No hay versiones registradas.':'No versions have been recorded.',
+  'Cliente y proyecto':'Client and project','Contexto':'Context','Industria':'Industry',
+  'Problema empresarial':'Business problem','Contenido del diagnóstico':'Diagnosis content',
+  'Comprensión del negocio':'Business understanding','Problema estructurado':'Structured problem',
+  'Objetivos':'Objectives','Preguntas analíticas':'Analytical questions','Datos necesarios':'Required data',
+  'Uno por línea.':'One per line.','Observaciones de esta edición':'Notes for this revision',
+  'Guardar nueva versión':'Save new version','Los cambios se guardan como una versión nueva.':'Changes are saved as a new version.',
+  'Descartar cambios':'Discard changes','Los cambios sin guardar se pierden.':'Unsaved changes will be lost.',
+  'Descartar':'Discard','Completá todos los campos antes de guardar.':'Complete all fields before saving.',
+  'Versión restaurada.':'Version restored.','Solicitud registrada.':'Request submitted.',
+  'Diagnóstico aprobado.':'Diagnosis approved.','Nueva versión guardada.':'New version saved.',
+  'Asociación guardada.':'Association saved.','No se pudo cargar el historial:':'Could not load history:',
+  'El proyecto seleccionado ya no existe.':'The selected project no longer exists.',
+  'El proyecto seleccionado pertenece a otro cliente.':'The selected project belongs to another client.',
+  'No se pudo vincular el diagnóstico:':'Could not link the diagnosis:',
+  'Este diagnóstico requiere revisión y aprobación del consultor.':'This diagnosis requires review and approval by the consultant.'
+});
 type MessageKey = keyof typeof messages.es;
 type I18nValue = { language: Language; setLanguage: (language: Language) => void; t: (key: MessageKey) => string; tr: (text: string) => string };
 const I18nContext = createContext<I18nValue | null>(null);
