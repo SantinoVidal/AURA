@@ -51,7 +51,7 @@ export default function Account({ onAccountDeleted }: { onAccountDeleted: () => 
   }
 
   async function deleteAccount() {
-    if (text !== 'ELIMINAR') return;
+    if (text !== (language === 'en' ? 'DELETE' : 'ELIMINAR')) return;
     setDeleting(true);
     setError('');
     try {
@@ -89,7 +89,7 @@ export default function Account({ onAccountDeleted }: { onAccountDeleted: () => 
       {open && (
         <Dialog title={language === 'en' ? 'Delete your account' : 'Eliminar tu cuenta'} onClose={() => setOpen(false)} busy={deleting} footer={<>
           <Button onClick={() => setOpen(false)} disabled={deleting}>{language === 'en' ? 'Cancel' : 'Cancelar'}</Button>
-          <Button variant="danger" onClick={deleteAccount} loading={deleting} disabled={text !== 'ELIMINAR'}>{language === 'en' ? 'Delete permanently' : 'Eliminar definitivamente'}</Button>
+          <Button variant="danger" onClick={deleteAccount} loading={deleting} disabled={text !== (language === 'en' ? 'DELETE' : 'ELIMINAR')}>{language === 'en' ? 'Delete permanently' : 'Eliminar definitivamente'}</Button>
         </>}>
           <p>{language === 'en' ? 'Your user account and associated data will be deleted. This cannot be undone.' : 'Se eliminan tu usuario y los datos asociados. No se puede deshacer.'}</p>
           <TextInput label={language === 'en' ? 'Type DELETE to confirm' : 'Escribí ELIMINAR para confirmar'} autoComplete="off" value={text} onChange={e => setText(e.target.value)} />
