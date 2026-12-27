@@ -8,6 +8,7 @@ const originalEnv = {
   SUPABASE_URL: process.env.SUPABASE_URL,
   VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
   SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+  SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
   VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY
 };
@@ -15,6 +16,7 @@ const originalEnv = {
 function configureEnvironment() {
   process.env.SUPABASE_URL = "https://example.supabase.co";
   process.env.SUPABASE_ANON_KEY = "test-anon-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
   process.env.GEMINI_API_KEY = "test-gemini-key";
 }
 
