@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chrome, Database, Eye, EyeOff, FileText, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
