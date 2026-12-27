@@ -10,6 +10,7 @@ create table if not exists public.aura_ip_rate_limits (
 );
 
 alter table public.aura_ip_rate_limits enable row level security;
+revoke all on table public.aura_rate_limits from public, anon, authenticated;
 revoke all on table public.aura_ip_rate_limits from public, anon, authenticated;
 
 create or replace function public.consume_ip_rate_limit(
