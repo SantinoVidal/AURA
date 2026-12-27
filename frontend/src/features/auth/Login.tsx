@@ -144,21 +144,21 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
 
           <form className="auth-form" onSubmit={submit}>
             {mode !== 'reset' && (
-              <label className="field">
-                <span>Correo electrónico</span>
+              <div className="field">
+                <label htmlFor="auth-email">Correo electrónico</label>
                 <span className="auth-input-wrap">
                   <Mail size={18} aria-hidden />
-                  <input className="control" type="email" name="email" autoComplete="email" placeholder="nombre@empresa.com"
+                  <input id="auth-email" className="control" type="email" name="email" autoComplete="email" placeholder="nombre@empresa.com"
                     value={email} onChange={event => setEmail(event.target.value)} required disabled={loading} />
                 </span>
-              </label>
+              </div>
             )}
             {(mode === 'login' || mode === 'register' || mode === 'reset') && (
-              <label className="field">
-                <span>{mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}</span>
+              <div className="field">
+                <label htmlFor="auth-password">{mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}</label>
                 <span className="auth-input-wrap">
                   <LockKeyhole size={18} aria-hidden />
-                  <input className="control" type={showPassword ? 'text' : 'password'} name="password"
+                  <input id="auth-password" className="control" type={showPassword ? 'text' : 'password'} name="password"
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     placeholder="Al menos 8 caracteres" minLength={8}
                     value={password} onChange={event => setPassword(event.target.value)} required disabled={loading} />
@@ -167,18 +167,18 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </span>
-              </label>
+              </div>
             )}
             {(mode === 'register' || mode === 'reset') && (
-              <label className="field">
-                <span>Repetí la contraseña</span>
+              <div className="field">
+                <label htmlFor="auth-confirm-password">Repetí la contraseña</label>
                 <span className="auth-input-wrap">
                   <LockKeyhole size={18} aria-hidden />
-                  <input className="control" type={showPassword ? 'text' : 'password'} name="confirm-password"
+                  <input id="auth-confirm-password" className="control" type={showPassword ? 'text' : 'password'} name="confirm-password"
                     autoComplete="new-password" placeholder="Volvé a escribirla" minLength={8}
                     value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required disabled={loading} />
                 </span>
-              </label>
+              </div>
             )}
             <Button variant="primary" type="submit" loading={loading} icon={mode === 'forgot' ? Mail : LockKeyhole}>
               {mode === 'login' ? 'Ingresar con correo' : mode === 'register' ? 'Crear cuenta' : mode === 'forgot' ? 'Enviar enlace' : 'Guardar contraseña'}
