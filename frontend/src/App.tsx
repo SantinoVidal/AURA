@@ -1105,38 +1105,82 @@ export default function App() {
         <section key={page} className="content aura-page page-transition">
 
           {page === 'Inicio' && (
-            <>
-              <div className="eyebrow">AURA BUSINESS INTELLIGENCE CONSULTANT</div>
-              <h1>Convertí desafíos en <em>decisiones.</em></h1>
-              <p className="lead">Una plataforma de consultoría que conecta las necesidades empresariales con soluciones basadas en datos y tecnología.</p>
-
-              <div className="hero aura-home-hero">
+            <div className="aura-dashboard">
+              <section className="aura-dashboard-welcome">
                 <div>
-                  <small><Sparkles size={14} /> BUSINESS-TO-TECHNOLOGY TRANSLATION</small>
-                  <h2>Del problema empresarial<br />a una solución concreta.</h2>
-                  <p>AURA te ayuda a descubrir qué necesita realmente una empresa, traducirlo en requisitos estructurados y diseñar un camino tecnológico fundamentado.</p>
-                  <button className="primary" onClick={newDiagnosis}>Iniciar un diagnóstico <ArrowRight size={16} /></button>
+                  <span className="aura-overline">ESPACIO DE TRABAJO</span>
+                  <h1>Buen día{user.user_metadata?.full_name ? `, ${user.user_metadata.full_name.split(' ')[0]}` : ''}.</h1>
+                  <p>Tu actividad de consultoría, en un solo lugar.</p>
                 </div>
-                <div className="bridge">
-                  <div><BriefcaseBusiness /><small>BUSINESS</small></div>
-                  <span>━━━━ AURA ━━━━</span>
-                  <div><Layers3 /><small>TECHNOLOGY</small></div>
+                <button className="primary aura-dashboard-primary" onClick={newDiagnosis}>
+                  <Plus size={18} /> Nuevo diagnóstico
+                </button>
+              </section>
+
+              <section className="aura-dashboard-stats" aria-label="Resumen de actividad">
+                <article className="aura-stat-card aura-stat-main">
+                  <span className="aura-stat-icon"><FileText size={21}/></span>
+                  <div><small>DIAGNÓSTICOS</small><strong>{diagnoses.length}</strong><span>Total registrados</span></div>
+                </article>
+                <article className="aura-stat-card">
+                  <span className="aura-stat-icon"><Activity size={21}/></span>
+                  <div><small>EN REVISIÓN</small><strong>{pending.length}</strong><span>Pendientes</span></div>
+                </article>
+                <article className="aura-stat-card">
+                  <span className="aura-stat-icon"><CheckCircle2 size={21}/></span>
+                  <div><small>APROBADOS</small><strong>{approved.length}</strong><span>En tu cartera</span></div>
+                </article>
+                <article className="aura-stat-card">
+                  <span className="aura-stat-icon"><Users size={21}/></span>
+                  <div><small>CLIENTES</small><strong>{clients.length}</strong><span>En tu cartera</span></div>
+                </article>
+              </section>
+
+              <section className="aura-dashboard-main">
+                <div className="aura-dashboard-section">
+                  <div className="aura-section-heading">
+                    <div><span className="aura-overline">ACTIVIDAD RECIENTE</span><h2>Últimos diagnósticos</h2></div>
+                    <button className="aura-text-action" onClick={() => setPage('Historial')}>Ver historial <ArrowRight size={16}/></button>
+                  </div>
+                  {historyLoading ? (
+                    <div className="aura-recent-list"><div className="aura-recent-skeleton"/><div className="aura-recent-skeleton"/></div>
+                  ) : diagnoses.length === 0 ? (
+                    <div className="aura-dashboard-empty">
+                      <span><FileText size={23}/></span>
+                      <div><b>Tu espacio está listo</b><p>Creá tu primer diagnóstico para empezar.</p></div>
+                      <button onClick={newDiagnosis}>Comenzar <ArrowRight size={15}/></button>
+                    </div>
+                  ) : (
+                    <div className="aura-recent-list">
+                      {diagnoses.slice(0,4).map(item => (
+                        <button className="aura-recent-item" key={item.id} onClick={() => openDiagnosis(item)}>
+                          <span className="aura-recent-file"><FileText size={19}/></span>
+                          <span className="aura-recent-copy"><b>{item.company_name}</b><small>{item.industry || 'Sin industria'} · {new Date(item.created_at).toLocaleDateString('es-AR')}</small></span>
+                          <span className={`aura-state aura-state-${item.status || 'pending'}`}>{statusLabel(item.status)}</span>
+                          <ArrowRight className="aura-recent-arrow" size={17}/>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              <h2 className="section-title">Estado de tu consultoría</h2>
-              <div className="steps aura-metrics">
-                <article><FileText /><small>TOTAL</small><h3>{diagnoses.length}</h3><p>Diagnósticos registrados</p></article>
-                <article><Activity /><small>PENDIENTES</small><h3>{pending.length}</h3><p>En revisión o corrección</p></article>
-                <article><CheckCircle2 /><small>APROBADOS</small><h3>{approved.length}</h3><p>En tu cartera de aprobados</p></article>
-              </div>
-
-              <div className="panel">
-                <small>ACCESO RÁPIDO</small>
-                <h2>Gestioná tus diagnósticos</h2>
-                <button onClick={() => setPage('Historial')}>Abrir historial <ArrowRight size={16} /></button>
-              </div>
-            </>
+                <aside className="aura-dashboard-rail">
+                  <div className="aura-start-card">
+                    <span className="aura-start-icon"><Layers3 size={23}/></span>
+                    <span className="aura-overline">BUSINESS TO TECHNOLOGY</span>
+                    <h2>De una necesidad a un plan de acción.</h2>
+                    <p>Convertí un desafío empresarial en un diagnóstico estructurado.</p>
+                    <button className="primary" onClick={newDiagnosis}>Iniciar diagnóstico <ArrowRight size={16}/></button>
+                  </div>
+                  <div className="aura-shortcuts">
+                    <span className="aura-overline">ACCESOS DIRECTOS</span>
+                    <button onClick={() => setPage('Clientes y proyectos')}><Users size={18}/> Clientes y proyectos <ArrowRight size={15}/></button>
+                    <button onClick={() => setPage('Cartera de aprobados')}><Archive size={18}/> Cartera de aprobados <ArrowRight size={15}/></button>
+                    <button onClick={() => setPage('Datos y análisis')}><Database size={18}/> Datos y análisis <ArrowRight size={15}/></button>
+                  </div>
+                </aside>
+              </section>
+            </div>
           )}
 
           {page === 'Historial' && (
