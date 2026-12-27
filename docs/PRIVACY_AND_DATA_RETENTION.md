@@ -8,7 +8,7 @@ AURA puede procesar:
 - Datos de cuenta administrados por Supabase Auth.
 - Datos de clientes, proyectos, diagnósticos, versiones e historial que el usuario decide guardar.
 - Archivos o muestras que el usuario carga para análisis.
-- Contenido enviado a Google Gemini para generar resultados, únicamente cuando el usuario ejecuta una función de IA.
+- Contenido enviado a Google Gemini para generar resultados, únicamente cuando el usuario ejecuta una función de IA y confirma previamente el aviso de transferencia mostrado en el módulo de análisis. Se envían como máximo las primeras 100 filas y los perfiles de columnas; no se envía el archivo completo.
 - Metadatos técnicos mínimos de seguridad (identificador de usuario, hash HMAC de IP, contador y ventana de rate limit).
 
 No enviar contraseñas, claves API ni secretos en formularios o archivos. No utilizar datos personales sensibles salvo que exista una necesidad legítima, base legal y controles específicos.
@@ -28,7 +28,7 @@ La retención debe configurarse y comunicarse antes del lanzamiento:
 - Historial de seguridad con hashes de IP: máximo 48 horas.
 - Logs técnicos: evitar contenido de archivos, prompts, tokens o respuestas completas; definir un máximo de 30 días en el proveedor.
 - Backups: sujetarse al ciclo de expiración del proveedor y documentarse.
-No se ejecuta borrado automático de registros empresariales en esta entrega para evitar pérdida irreversible de trabajo. El SQL de mantenimiento permite purgar exclusivamente hashes de IP antiguos.
+Al guardar un análisis, la aplicación conserva en Supabase el resultado, los perfiles y una muestra de hasta 100 filas. El usuario debe poder revisar y eliminar cada elemento desde su historial. No se ejecuta borrado automático de registros empresariales en esta entrega para evitar pérdida irreversible de trabajo. El SQL de mantenimiento permite purgar exclusivamente hashes de IP antiguos.
 
 ## Derechos y solicitudes
 Implementar un canal visible para acceso, rectificación, actualización y eliminación de datos, además de un procedimiento para cerrar la cuenta y eliminar los datos asociados. Verificar que las solicitudes cubran tablas, archivos de Storage, logs y copias de seguridad dentro de los límites del proveedor.
