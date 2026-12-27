@@ -512,3 +512,5 @@
 .dashboard-orbit, .dashboard-orbit::before, .dashboard-orbit::after { border-color: rgb(175 210 235 / .16); }
 .dashboard-orbit { box-shadow: 0 0 0 28px rgb(175 210 235 / .025), 0 0 0 58px rgb(175 210 235 / .018); }
 .dashboard-orbit span { color: #fff; background: var(--blue-structural); box-shadow: 0 12px 35px rgb(65 88 148 / .24); }
+
+@media (max-width: 860px) { .sidebar-foot .language-switch { display: none; } }
