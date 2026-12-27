@@ -57,6 +57,17 @@ _last_prune = 0.0
 @app.middleware("http")
 async def local_rate_limit(request: Request, call_next):
     global _last_prune
+    if request.method == "POST":
+        raw_length = request.headers.get("content-length")
+        if raw_length is None:
+            return JSONResponse(status_code=411, content={"detail": "Content-Length header is required."})
+        try:
+            content_length = int(raw_length)
+        except ValueError:
+            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+        body_limit = MAX_UPLOAD_BYTES + 1_048_576 if request.url.path == "/api/v1/data/profile" else 32_768
+        if content_length < 0 or content_length > body_limit:
+            return JSONResponse(status_code=413, content={"detail": "Request body exceeds the configured size limit."})
     client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
     cutoff = now - RATE_LIMIT_WINDOW_SECONDS
