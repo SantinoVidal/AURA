@@ -93,7 +93,7 @@ const englishText: Record<string, string> = {
   'Filas afectadas':'Affected rows','No identificadas':'Not identified','Evidencia':'Evidence',
   'Impacto':'Impact','Acción recomendada':'Recommended action','Mínimo':'Minimum','Máximo':'Maximum',
   'Promedio':'Average','Mediana':'Median','Suma':'Sum',
-  'Nuevo cliente':'New client','Nuevo proyecto':'New project','Editar cliente':'Edit client','Editar proyecto':'Edit project',
+  'Editar cliente':'Edit client','Editar proyecto':'Edit project',
   'Nombre de la empresa o cliente':'Company or client name','Industria o sector':'Industry or sector',
   'Correo electrónico':'Email address','Guardar cliente':'Save client','Nombre del proyecto':'Project name',
   'Cliente asociado':'Associated client','Guardar proyecto':'Save project','Contexto empresarial':'Business context',
