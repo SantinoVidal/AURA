@@ -1,3 +1,4 @@
+import { consumeIpRateLimit } from "./security.mjs";
 
 const MODEL = "gemini-3.5-flash-lite";
 
@@ -304,6 +305,34 @@ export const handler = async (event) => {
     );
   }
 
+  // Segunda capa: límite compartido por IP, además del límite por cuenta.
+  const ipLimit = await consumeIpRateLimit({
+    event,
+    supabaseUrl,
+    supabaseAnonKey,
+    accessToken,
+    apiKey,
+    maxRequests: 60,
+    windowSeconds: 600
+  });
+
+  if (!ipLimit.ok) {
+    return jsonResponse(ipLimit.statusCode, { error: ipLimit.error });
+  }
+
+  if (!ipLimit.allowed) {
+    return jsonResponse(429, {
+      error: "Se alcanzó el límite temporal de solicitudes desde esta conexión.",
+      remaining: 0,
+      retry_after_seconds: ipLimit.retryAfter,
+      reset_at: ipLimit.resetAt
+    }, {
+      "Retry-After": String(ipLimit.retryAfter),
+      "X-RateLimit-IP-Limit": "60",
+      "X-RateLimit-IP-Remaining": "0"
+    });
+  }
+
   // 10. Ejecutar Gemini después de autenticar y verificar el límite.
   try {
     const response = await fetch(API_URL, {
@@ -475,6 +504,10 @@ function jsonResponse(statusCode, data, extraHeaders = {}) {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Resource-Policy": "same-site",
       ...extraHeaders
     },
     body: JSON.stringify(data)
