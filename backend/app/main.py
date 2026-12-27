@@ -98,7 +98,10 @@ class DiscoveryInput(BaseModel):
     @field_validator("company_name", "industry", "challenge", "desired_outcome", "constraints")
     @classmethod
     def strip_text(cls, value: str) -> str:
-        return value.strip()
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("Field cannot be blank.")
+        return normalized
 
 
 @app.get("/health")
