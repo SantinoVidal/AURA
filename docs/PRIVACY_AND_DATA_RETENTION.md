@@ -25,7 +25,7 @@ Verificar y documentar las condiciones contractuales, regiones de procesamiento,
 ## Retención propuesta
 La retención debe configurarse y comunicarse antes del lanzamiento:
 - Datos operativos guardados por el usuario (clientes, proyectos, diagnósticos y análisis): mientras la cuenta esté activa o hasta que el usuario los elimine; establecer un período de eliminación posterior al cierre de cuenta.
-- Historial de seguridad con hashes de IP: máximo 48 horas.
+- Metadatos de límites por usuario y hashes HMAC de IP: purga automática diaria de registros con más de 48 horas (pg_cron, 03:17 UTC).
 - Logs técnicos: evitar contenido de archivos, prompts, tokens o respuestas completas; definir un máximo de 30 días en el proveedor.
 - Backups: sujetarse al ciclo de expiración del proveedor y documentarse.
 Al guardar un análisis, la aplicación conserva en Supabase el resultado, los perfiles y una muestra de hasta 100 filas. El usuario debe poder revisar y eliminar cada elemento desde su historial. No se ejecuta borrado automático de registros empresariales en esta entrega para evitar pérdida irreversible de trabajo. El SQL de mantenimiento permite purgar exclusivamente hashes de IP antiguos.
@@ -51,5 +51,5 @@ Ante sospecha de exposición: revocar/rotar secretos afectados, bloquear la ruta
 2. Confirmar regiones, acuerdos y retención de Supabase, Netlify y Google.
 3. Ejecutar el SQL de auditoría y revisar buckets/policies/grants.
 4. Implementar flujo de exportación y eliminación de cuenta/datos.
-5. Configurar y verificar el borrado diario de hashes IP (48 h).
+5. Verificar periódicamente la ejecución del job de limpieza de metadatos de rate limit (48 h).
 6. Realizar prueba de aislamiento entre dos usuarios y revisión de seguridad independiente.
