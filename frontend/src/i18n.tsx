@@ -92,7 +92,7 @@ const englishText: Record<string, string> = {
   'Próximos pasos':'Next steps','Prioridad alta':'High priority','Revisar':'Review','Informativo':'Informational',
   'Filas afectadas':'Affected rows','No identificadas':'Not identified','Evidencia':'Evidence',
   'Impacto':'Impact','Acción recomendada':'Recommended action','Mínimo':'Minimum','Máximo':'Maximum',
-  'Promedio':'Average','Mediana':'Median','Suma':'Sum','Reintentar':'Try again',
+  'Promedio':'Average','Mediana':'Median','Suma':'Sum',
   'Nuevo cliente':'New client','Nuevo proyecto':'New project','Editar cliente':'Edit client','Editar proyecto':'Edit project',
   'Nombre de la empresa o cliente':'Company or client name','Industria o sector':'Industry or sector',
   'Correo electrónico':'Email address','Guardar cliente':'Save client','Nombre del proyecto':'Project name',
@@ -101,7 +101,7 @@ const englishText: Record<string, string> = {
   '¿Qué resultado busca?':'What outcome are you looking for?','Generar diagnóstico':'Generate diagnosis',
   'Qué vas a recibir':'What you will receive','Problema estructurado':'Structured problem',
   'Preguntas y datos':'Questions and data','Propuesta por etapas':'Phased proposal','Revisión humana':'Human review',
-  'Cancelar':'Cancel','Guardar':'Save','Eliminar definitivamente':'Delete permanently',
+  'Eliminar definitivamente':'Delete permanently',
   'Exportar mis datos':'Export my data','Descargar mis datos':'Download my data','Eliminar cuenta y datos':'Delete account and data'
 };
 Object.assign(englishText, {
