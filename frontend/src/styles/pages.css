@@ -535,3 +535,44 @@
   }
   .topbar { gap: 12px; padding-inline: 14px; }
 }
+
+
+/* AURA · accesibilidad de controles pequeños en todas las vistas */
+.auth-visibility {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  right: 6px;
+  border-radius: 11px;
+}
+.auth-visibility > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.1;
+}
+.language-switch button {
+  min-width: 38px;
+  min-height: 38px;
+  padding-inline: 7px;
+}
+
+
+/* AURA · crédito discreto de desarrollo */
+.sidebar-credit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-3) var(--space-3) 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid rgb(255 255 255 / .10);
+  color: #a9c4d1;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.sidebar-credit strong {
+  color: #e6f0f3;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .01em;
+}

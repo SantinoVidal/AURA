@@ -77,6 +77,7 @@ export default function Shell() {
           <NavLink to="/cuenta" className="nav-link" onClick={() => setOpen(false)}><Settings size={19} aria-hidden />{t('nav.account')}</NavLink>
           <span className="sidebar-user" title={user.email}>{user.email}</span>
           <button type="button" className="nav-link" onClick={logout}><LogOut size={19} aria-hidden />{t('nav.signOut')}</button>
+          <div className="sidebar-credit"><span>{t('app.developedBy')}</span><strong>Santino Vidal Gallea</strong></div>
         </div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
