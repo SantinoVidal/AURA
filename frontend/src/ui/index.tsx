@@ -3,6 +3,7 @@ import {
   type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes
 } from 'react';
 import { AlertTriangle, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { useI18n } from '../i18n';
 
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'danger';
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -12,6 +13,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'secondary', icon: Icon, loading, compact, children, className = '', disabled, ...props }, ref
 ) {
+  const { tr } = useI18n();
   return (
     <button ref={ref} type="button" {...props} disabled={disabled || loading} aria-busy={loading || undefined}
       className={`btn btn-${variant}${compact ? ' btn-compact' : ''}${children ? '' : ' btn-icon'} ${className}`}>
@@ -22,11 +24,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 });
 
 function Field({ label, hint, id, children }: { label: string; hint?: string; id: string; children: ReactNode }) {
+  const { tr } = useI18n();
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{tr(label)}</label>
       {children}
-      {hint && <span className="field-hint">{hint}</span>}
+      {hint && <span className="field-hint">{tr(hint)}</span>}
     </div>
   );
 }
@@ -47,11 +50,12 @@ export function Select({ label, hint, children, ...props }: SelectHTMLAttributes
 }
 
 export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
+  const { tr } = useI18n();
   return (
     <header className="page-header">
       <div>
         {back}
-        <h1>{title}</h1>
+        <h1>{tr(title)}</h1>
         {description && <p>{description}</p>}
       </div>
       {actions && <div className="page-actions">{actions}</div>}
@@ -62,11 +66,12 @@ export function PageHeader({ title, description, actions, back }: { title: strin
 export function Panel({ title, description, actions, children, className = '', flush }: {
   title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; flush?: boolean;
 }) {
+  const { tr } = useI18n();
   return (
     <section className={`panel ${flush ? 'panel-flush' : ''} ${className}`}>
       {(title || actions) && (
         <div className="panel-head">
-          <div>{title && <h2>{title}</h2>}{description && <p>{description}</p>}</div>
+          <div>{title && <h2>{typeof title === 'string' ? tr(title) : title}</h2>}{description && <p>{description}</p>}</div>
           {actions && <div className="row">{actions}</div>}
         </div>
       )}
@@ -81,11 +86,12 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
 }
 
 export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIcon; title: string; text: string; action?: ReactNode }) {
+  const { tr } = useI18n();
   return (
     <div className="empty">
       <Icon size={28} aria-hidden />
-      <h3>{title}</h3>
-      <p>{text}</p>
+      <h3>{tr(title)}</h3>
+      <p>{tr(text)}</p>
       {action}
     </div>
   );
@@ -110,8 +116,9 @@ export function Skeleton({ rows = 4 }: { rows?: number }) {
 }
 
 export function Tabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: readonly T[]; value: T; onChange: (tab: T) => void }) {
+  const { tr } = useI18n();
   return (
-    <div className="tabs" role="tablist" aria-label={label}
+    <div className="tabs" role="tablist" aria-label={tr(label)}
       onKeyDown={event => {
         const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
         if (!step) return;
@@ -121,7 +128,7 @@ export function Tabs<T extends string>({ label, tabs, value, onChange }: { label
       }}>
       {tabs.map(tab => (
         <button key={tab} type="button" role="tab" aria-selected={tab === value}
-          tabIndex={tab === value ? 0 : -1} className="tab" onClick={() => onChange(tab)}>{tab}</button>
+          tabIndex={tab === value ? 0 : -1} className="tab" onClick={() => onChange(tab)} >{tr(tab)}</button>
       ))}
     </div>
   );
