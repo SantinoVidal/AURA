@@ -474,7 +474,9 @@ export const handler = async (event) => {
       },
       {
         "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
-        "X-RateLimit-Remaining": String(rateLimit.remaining)
+        "X-RateLimit-Remaining": String(rateLimit.remaining),
+        "X-RateLimit-IP-Limit": "60",
+        "X-RateLimit-IP-Remaining": String(ipLimit.remaining)
       }
     );
 
