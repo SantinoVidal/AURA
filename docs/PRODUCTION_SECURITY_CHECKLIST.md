@@ -10,13 +10,14 @@
 
 ## Supabase — obligatorio antes de publicar
 1. Ejecutar `supabase/migrations/202612270001_ip_rate_limit.sql` una sola vez.
-2. Ejecutar `docs/SUPABASE_SECURITY_AUDIT.sql` y conservar los resultados.
-3. Confirmar que las tablas `clients`, `data_analyses`, `diagnoses`, `diagnosis_versions` y `projects` mantienen RLS y políticas de propietario. Las columnas de propietario conocidas son `owner_id`, salvo `data_analyses.user_id`.
-4. Revisar cada bucket de Storage: privado por defecto, acceso limitado al propietario, tipos MIME y tamaño restringidos. No crear políticas amplias con `using (true)`.
-5. Revisar cada función `SECURITY DEFINER`: `search_path` fijado, validación de `auth.uid()`, permisos EXECUTE mínimos y ausencia de acceso anónimo salvo necesidad documentada.
-6. Deshabilitar el acceso anónimo de Auth si no es parte del producto. Mantener verificación de correo cuando se habiliten cuentas por email.
-7. Configurar límites de Auth en el Dashboard y CAPTCHA para los flujos compatibles si se habilita autenticación por email/contraseña o recuperación. La app actual usa Google OAuth; no afirmar que CAPTCHA protege ese flujo si el proveedor/SDK no lo aplica.
-8. Probar aislamiento con dos cuentas reales: una no debe poder leer, editar, borrar ni asociar recursos de la otra.
+2. Ejecutar `supabase/migrations/202612270002_diagnosis_versions_owner_guard.sql` una sola vez para impedir que una versión quede asociada a un diagnóstico de otro usuario.
+3. Ejecutar `docs/SUPABASE_SECURITY_AUDIT.sql` y conservar los resultados.
+4. Confirmar que las tablas `clients`, `data_analyses`, `diagnoses`, `diagnosis_versions` y `projects` mantienen RLS y políticas de propietario. Las columnas de propietario conocidas son `owner_id`, salvo `data_analyses.user_id`.
+5. Revisar cada bucket de Storage: privado por defecto, acceso limitado al propietario, tipos MIME y tamaño restringidos. No crear políticas amplias con `using (true)`.
+6. Revisar cada función `SECURITY DEFINER`: `search_path` fijado, validación de `auth.uid()`, permisos EXECUTE mínimos y ausencia de acceso anónimo salvo necesidad documentada.
+7. Deshabilitar el acceso anónimo de Auth si no es parte del producto. Mantener verificación de correo cuando se habiliten cuentas por email.
+8. Configurar límites de Auth en el Dashboard y CAPTCHA para los flujos compatibles si se habilita autenticación por email/contraseña o recuperación. La app actual usa Google OAuth; no afirmar que CAPTCHA protege ese flujo si el proveedor/SDK no lo aplica.
+9. Probar aislamiento con dos cuentas reales: una no debe poder leer, editar, borrar ni asociar recursos de la otra.
 
 ## Retención y privacidad
 1. Completar y publicar política de privacidad y términos con datos del responsable y contacto real.
