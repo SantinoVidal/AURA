@@ -12,10 +12,12 @@
 
 # AURA security baseline: static headers and protected serverless endpoints.
 [build]
-  environment = { SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY" }
   base = "frontend"
   command = "npm run build"
   publish = "dist"
+
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
 
 [functions]
   directory = "netlify/functions"
