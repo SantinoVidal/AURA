@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from 'react';
 import {
   Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
@@ -1674,7 +1673,7 @@ export default function App() {
           )}
 
           {page === 'Datos y análisis' && (
-            <Empty icon={Database} title="El espacio de análisis está preparado" text="La próxima etapa incorporará carga de archivos, perfilado, calidad de datos, KPIs y análisis reproducibles." />
+            <DataAnalysis user={user} />
           )}
 
           <footer>
