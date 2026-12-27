@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import {
- Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
- Database, Layers3, Lightbulb, MessageSquareText, ShieldCheck,
- Sparkles, Target, LogOut, Chrome, AlertCircle, ClipboardList,
- Wrench, PackageCheck, CircleCheck, History, FileText, Pencil,
- Save, X, RefreshCw, Archive, CheckCircle2
+  Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
+  Database, Layers3, Lightbulb, MessageSquareText, ShieldCheck,
+  Sparkles, Target, LogOut, Chrome, AlertCircle, ClipboardList,
+  Wrench, PackageCheck, CircleCheck, History, FileText, Pencil,
+  Save, X, RefreshCw, Archive, CheckCircle2,
+  Users, FolderKanban, Plus, Trash2
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
