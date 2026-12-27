@@ -82,11 +82,19 @@ export const handler = async (event) => {
     process.env.SUPABASE_ANON_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY;
 
+  const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
     return jsonResponse(503, {
       error: "La autenticación no está configurada en el servidor."
+    });
+  }
+
+  if (!supabaseServiceRoleKey) {
+    return jsonResponse(503, {
+      error: "El control de abuso no está configurado en el servidor."
     });
   }
 
@@ -309,7 +317,7 @@ export const handler = async (event) => {
   const ipLimit = await consumeIpRateLimit({
     event,
     supabaseUrl,
-    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    serviceRoleKey: supabaseServiceRoleKey,
     apiKey,
     maxRequests: 60,
     windowSeconds: 600
