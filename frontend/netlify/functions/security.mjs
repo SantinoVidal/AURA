@@ -16,8 +16,9 @@ export async function consumeIpRateLimit({
     return { ok: false, statusCode: 503, error: "No se pudo identificar el origen de la solicitud." };
   }
 
-  const secret = process.env.IP_RATE_LIMIT_SECRET || apiKey;
-  if (!secret || !serviceRoleKey) {
+  // The HMAC key must be a dedicated server-side secret, never the public anon key.
+  const secret = process.env.IP_RATE_LIMIT_SECRET;
+  if (!secret || Buffer.byteLength(secret, "utf8") < 32 || !serviceRoleKey) {
     return { ok: false, statusCode: 503, error: "El control de abuso no está configurado." };
   }
 
