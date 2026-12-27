@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import type * as XLSXTypes from 'xlsx';
 import {
   Activity, AlertCircle, CheckCircle2, Database, Download,
   FileSpreadsheet, History, RefreshCw, Save, Search, Sparkles,
@@ -163,12 +163,12 @@ function parseCSV(text: string): DataRow[] {
   });
 }
 
-function parseWorksheet(sheet: XLSX.WorkSheet): DataRow[] {
+function parseWorksheet(sheet: XLSXTypes.WorkSheet, xlsx: typeof import('xlsx')): DataRow[] {
   if (!sheet['!ref']) return [];
 
-  const range = XLSX.utils.decode_range(sheet['!ref']);
+  const range = xlsx.utils.decode_range(sheet['!ref']);
 
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+  const matrix = xlsx.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     defval: '',
     blankrows: true,
@@ -330,7 +330,7 @@ export default function DataAnalysis({ user }: Props) {
   const [fileType, setFileType] = useState('');
   const [sheets, setSheets] = useState<string[]>([]);
   const [selectedSheet, setSelectedSheet] = useState('');
-  const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
+  const [workbook, setWorkbook] = useState<XLSXTypes.WorkBook | null>(null);
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('Vista previa');
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
@@ -576,6 +576,7 @@ export default function DataAnalysis({ user }: Props) {
         setAnalysisName(file.name.replace(/\.[^/.]+$/, ''));
         setActiveTab('Vista previa');
       } else if (extension === 'xlsx' || extension === 'xls') {
+        const XLSX = await import('xlsx');
         const buffer = await file.arrayBuffer();
         const parsedWorkbook = XLSX.read(buffer, { type: 'array' });
         const sheetNames = parsedWorkbook.SheetNames;
@@ -591,7 +592,7 @@ export default function DataAnalysis({ user }: Props) {
         setSelectedSheet(sheetNames[0]);
 
         const sheet = parsedWorkbook.Sheets[sheetNames[0]];
-        const parsed = parseWorksheet(sheet);
+        const parsed = parseWorksheet(sheet, XLSX);
 
         if (!parsed.length) {
           setError('La hoja seleccionada no contiene datos.');
@@ -614,11 +615,12 @@ export default function DataAnalysis({ user }: Props) {
     }
   }
 
-  function changeSheet(name: string) {
+  async function changeSheet(name: string) {
     if (!workbook) return;
 
+    const XLSX = await import('xlsx');
     const sheet = workbook.Sheets[name];
-    const parsed = parseWorksheet(sheet);
+    const parsed = parseWorksheet(sheet, XLSX);
 
     setSelectedSheet(name);
     setRows(parsed);
