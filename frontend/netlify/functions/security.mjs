@@ -5,7 +5,7 @@ import { createHmac } from "node:crypto";
  * arbitrary X-Forwarded-For values: clients can forge them.
  */
 export async function consumeIpRateLimit({
-  event, supabaseUrl, supabaseAnonKey, accessToken, apiKey,
+  event, supabaseUrl, serviceRoleKey, apiKey,
   maxRequests = 60, windowSeconds = 600
 }) {
   const headers = event?.headers || {};
@@ -17,7 +17,7 @@ export async function consumeIpRateLimit({
   }
 
   const secret = process.env.IP_RATE_LIMIT_SECRET || apiKey;
-  if (!secret) {
+  if (!secret || !serviceRoleKey) {
     return { ok: false, statusCode: 503, error: "El control de abuso no está configurado." };
   }
 
@@ -29,8 +29,8 @@ export async function consumeIpRateLimit({
       {
         method: "POST",
         headers: {
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${accessToken}`,
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
