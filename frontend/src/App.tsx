@@ -18,14 +18,17 @@ const DataAnalysis = lazy(() => import('./features/analysis/DataAnalysis'));
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery');
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user ?? null);
       setLoading(false);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      if (event === 'SIGNED_OUT') setRecovering(false);
       setLoading(false);
     });
     return () => subscription.unsubscribe();
@@ -35,7 +38,7 @@ export default function App() {
     return <main className="boot"><span className="brand-mark">A</span><Skeleton rows={3} /></main>;
   }
   // El enlace de recuperación vuelve a una pantalla pública, fuera del shell autenticado.
-  if (window.location.pathname === '/reset-password' || new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery') return <Login />;
+  if (recovering || window.location.pathname === '/reset-password') return <Login recovery />;
   if (!user) return <Login />;
 
   return (
