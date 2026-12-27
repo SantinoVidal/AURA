@@ -1272,3 +1272,26 @@ main.aura-main { margin-left:272px;min-width:0; }
  .aura-recent-skeleton{animation:none}
  .aura-recent-item,.aura-dashboard button{transition:none!important}
 }
+
+/* Dedicated data workspace composition */
+.aura-analysis-heading{padding:2px 0 20px}
+.aura-upload-card{grid-template-columns:minmax(220px,.78fr) minmax(0,1.22fr);align-items:center;column-gap:26px;row-gap:12px}
+.aura-upload-heading{grid-column:1;align-self:end}
+.aura-dropzone{grid-column:2;grid-row:1 / span 2;min-height:190px!important}
+.aura-upload-card>input[type=file]{display:none}
+.aura-upload-card>.mt-4{grid-column:1/-1}
+.aura-analysis-metrics>div{display:flex;flex-direction:column;justify-content:space-between}
+.aura-analysis-metrics>div>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.aura-analysis-metrics>div>p{font-variant-numeric:tabular-nums}
+.aura-analysis-toolbar{position:sticky;top:8px;z-index:5}
+.aura-analysis-tabs button[aria-selected=true]{background:#103049!important;color:#fff!important;border-color:#103049!important}
+.aura-diagnosis-result{display:grid;gap:15px}
+.aura-diagnosis-result>h3{padding-top:17px;border-top:1px solid #e6eef0}
+.aura-diagnosis-result .columns{margin-top:5px}
+.aura-diagnosis-result .requirement{box-shadow:none}
+@media(max-width:760px){
+ .aura-upload-card{grid-template-columns:minmax(0,1fr);gap:13px}
+ .aura-upload-heading,.aura-dropzone,.aura-upload-card>.mt-4{grid-column:1;grid-row:auto}
+ .aura-dropzone{min-height:165px!important}
+ .aura-analysis-toolbar{position:static}
+}
