@@ -7,7 +7,7 @@ import { Badge, Button, EmptyState, PageHeader, Panel, Select, Skeleton, TextInp
 import { useI18n } from '../../i18n';
 
 function DiagnosisTable({ items, dateLabel, date }: { items: Diagnosis[]; dateLabel: string; date: (d: Diagnosis) => string | null }) {
-  const { tr } = useI18n();
+  const { tr, language } = useI18n();
   const { clientName, projectName } = useWorkspace();
   return (
     <table className="table table-stack">
@@ -24,7 +24,7 @@ function DiagnosisTable({ items, dateLabel, date }: { items: Diagnosis[]; dateLa
               <td data-label={tr("Cliente")}>{clientName(item.client_id)}</td>
               <td data-label={tr("Proyecto")}>{projectName(item.project_id)}</td>
               <td data-label={tr("Estado")}><Badge tone={status.tone}>{status.label}</Badge></td>
-              <td data-label={dateLabel} className="num">{formatDate(date(item))}</td>
+              <td data-label={dateLabel} className="num">{formatDate(date(item), language === 'en' ? 'en-US' : 'es-AR')}</td>
             </tr>
           );
         })}
