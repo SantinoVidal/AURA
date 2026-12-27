@@ -3,7 +3,9 @@ name: Generate and verify frontend lockfile
 on:
   push:
     branches:
-      - security/finalize-dependencies-and-privacy
+      - main
+      - "security/**"
+      - "chore/**"
     paths:
       - "frontend/package.json"
 
@@ -17,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: security/finalize-dependencies-and-privacy
+          ref: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
@@ -48,5 +50,5 @@ jobs:
           git add frontend/package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: generate frontend package lock"
-            git push origin HEAD:security/finalize-dependencies-and-privacy
+            git push origin "HEAD:${{ github.ref_name }}"
           fi
