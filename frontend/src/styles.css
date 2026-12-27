@@ -23,3 +23,21 @@ main:not(.login-shell):not(.auth-loading){margin-left:252px;min-width:0}header{h
 .aura-analysis .flex{display:flex}.aura-analysis .grid{display:grid}.aura-analysis .flex-wrap{flex-wrap:wrap}.aura-analysis .items-center{align-items:center}.aura-analysis .items-start{align-items:flex-start}.aura-analysis .justify-between{justify-content:space-between}.aura-analysis .min-w-0{min-width:0}.aura-analysis .w-full{width:100%}.aura-analysis .font-semibold{font-weight:700}.aura-analysis .font-bold{font-weight:800}.aura-analysis .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aura-analysis .break-words{overflow-wrap:anywhere}.aura-analysis .text-center{text-align:center}
 @media(max-width:760px){.aura-analysis{gap:15px}.aura-analysis .grid.md\\:grid-cols-2,.aura-analysis .md\\:grid-cols-2{grid-template-columns:1fr}.aura-analysis .flex-wrap{flex-wrap:wrap}.aura-analysis input{min-width:0}.aura-analysis .min-w-\\[180px\\]{min-width:min(180px,100%)}}
 @media(prefers-reduced-motion:reduce){.aura-analysis *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.aura-analysis [class~="grid-cols-1"]{grid-template-columns:minmax(0,1fr)}
+.aura-analysis [class~="grid-cols-2"],.aura-analysis [class~="md:grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.aura-analysis [class~="md:grid-cols-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.aura-analysis [class~="md:grid-cols-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.aura-analysis [class~="md:col-span-2"]{grid-column:span 2}
+.aura-analysis [class~="w-2"],.aura-analysis [class~="h-2"]{width:8px;height:8px}
+.aura-analysis [class~="h-full"]{height:100%}
+.aura-analysis [class~="flex-1"]{flex:1 1 0%}
+.aura-analysis [class~="mx-auto"]{margin-left:auto;margin-right:auto}
+.aura-analysis [class~="rounded-full"]{border-radius:999px}
+.aura-analysis [class~="overflow-hidden"]{overflow:hidden}
+.aura-analysis [class~="border"]{border-width:1px;border-style:solid}
+.aura-analysis [class~="text-right"]{text-align:right}
+.aura-analysis [class~="leading-relaxed"]{line-height:1.65}
+.aura-analysis [class~="uppercase"]{text-transform:uppercase}
+.aura-analysis [class~="tracking-widest"]{letter-spacing:.12em}
+@media(max-width:760px){.aura-analysis [class~="md:grid-cols-2"],.aura-analysis [class~="md:grid-cols-3"],.aura-analysis [class~="md:grid-cols-4"]{grid-template-columns:minmax(0,1fr)}.aura-analysis [class~="md:col-span-2"]{grid-column:auto}}
