@@ -242,6 +242,40 @@ Object.assign(englishText, {
   'No se pudo vincular el diagnóstico:':'Could not link the diagnosis:',
   'Este diagnóstico requiere revisión y aprobación del consultor.':'This diagnosis requires review and approval by the consultant.'
 });
+Object.assign(englishText, {
+  'Cerrar':'Close','Cerrá':'Close','No se pudo guardar:':'Could not save:',
+  'Cliente actualizado.':'Client updated.','Cliente registrado.':'Client added.',
+  'Proyecto actualizado.':'Project updated.','Proyecto creado.':'Project created.',
+  'Cliente eliminado.':'Client deleted.','Proyecto eliminado.':'Project deleted.',
+  'No se pudo eliminar:':'Could not delete:',
+  'Sus proyectos dejarán de estar asociados a este cliente. Esta acción no se puede deshacer.':'Its projects will no longer be associated with this client. This action cannot be undone.',
+  'Esta acción no se puede deshacer.':'This action cannot be undone.',
+  'Los diagnósticos asociados conservan su información, pero pierden el vínculo con este proyecto.':'Associated diagnostics will retain their information but lose their link to this project.',
+  'No se pudo eliminar el análisis.':'Could not delete the analysis.',
+  'Análisis eliminado.':'Analysis deleted.',
+  'Análisis guardado en tu historial.':'Analysis saved to your history.',
+  'Análisis generado.':'Analysis generated.',
+  'No se pudo cargar el historial.':'Could not load history.',
+  'El archivo supera el límite de 20 MB.':'The file exceeds the 20 MB limit.',
+  'No se encontraron datos. Revisá el formato del archivo.':'No data was found. Check the file format.',
+  'El archivo Excel no contiene hojas.':'The Excel file contains no sheets.',
+  'La hoja seleccionada no contiene datos.':'The selected sheet contains no data.',
+  'Formato no compatible. Usá CSV, XLSX o XLS.':'Unsupported format. Use CSV, XLSX, or XLS.',
+  'No se pudo leer el archivo. Revisá que no esté dañado.':'Could not read the file. Check whether it is damaged.',
+  'No se pudo verificar tu sesión.':'Could not verify your session.',
+  'Tu sesión expiró. Volvé a iniciar sesión.':'Your session expired. Sign in again.',
+  'No se pudo completar el análisis.':'Could not complete the analysis.',
+  'El servidor devolvió una respuesta que no se pudo interpretar.':'The server returned a response that could not be interpreted.',
+  'La IA devolvió un resultado con formato incorrecto.':'The AI returned a result in an invalid format.',
+  'No se pudo guardar el análisis.':'Could not save the analysis.',
+  'Eliminar análisis':'Delete analysis',
+  'Se elimina':'Will be removed',
+  'Cerrar aviso':'Close notification',
+  'No se pudo completar la solicitud. Intentá nuevamente.':'The request could not be completed. Please try again.',
+  'La contraseña debe tener al menos 8 caracteres.':'Your password must contain at least 8 characters.',
+  'Las contraseñas no coinciden.':'The passwords do not match.',
+  'No pudimos completar la solicitud. Intentá nuevamente.':'We could not complete the request. Please try again.'
+});
 type MessageKey = keyof typeof messages.es;
 type I18nValue = { language: Language; setLanguage: (language: Language) => void; t: (key: MessageKey) => string; tr: (text: string) => string };
 const I18nContext = createContext<I18nValue | null>(null);
