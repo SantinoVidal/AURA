@@ -11,10 +11,9 @@ import {
 import { supabase } from './lib/supabase';
 
 const PROJECT_STATUSES = [
-  { value: 'pending', label: 'Pendiente' },
-  { value: 'in_progress', label: 'En curso' },
-  { value: 'paused', label: 'En pausa' },
-  { value: 'completed', label: 'Finalizado' }
+  { value: 'active', label: 'Activo' },
+  { value: 'completed', label: 'Finalizado' },
+  { value: 'archived', label: 'Archivado' }
 ];
 
 const emptyClient = {
@@ -28,7 +27,7 @@ const emptyProject = {
   name: '',
   description: '',
   client_id: '',
-  status: 'pending'
+  status: 'active'
 };
 
 export default function App() {
@@ -88,6 +87,8 @@ export default function App() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
 
   const resultRef = useRef<HTMLElement>(null);
+  const projectFormRef = useRef<HTMLDivElement>(null);
+
   const API = import.meta.env.VITE_API_URL ||
     (import.meta.env.DEV ? 'http://localhost:8000' : '');
 
@@ -787,9 +788,17 @@ export default function App() {
       ...emptyProject,
       client_id: clientId
     });
+
     setEditingProjectId(null);
     setProjectFormOpen(true);
     setError('');
+
+    setTimeout(() => {
+      projectFormRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 150);
   }
 
   function startEditProject(project: any) {
@@ -797,11 +806,19 @@ export default function App() {
       name: project.name || '',
       description: project.description || '',
       client_id: project.client_id || '',
-      status: project.status || 'pending'
+      status: project.status || 'active'
     });
+
     setEditingProjectId(project.id);
     setProjectFormOpen(true);
     setError('');
+
+    setTimeout(() => {
+      projectFormRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 150);
   }
 
   async function saveProject() {
@@ -852,6 +869,7 @@ export default function App() {
 
     } catch (e: any) {
       console.error('Error al guardar proyecto:', e);
+
       const errorMessage =
         e?.message ||
         e?.details ||
@@ -956,7 +974,7 @@ export default function App() {
   }
 
   function projectStatusLabel(status: string) {
-    return PROJECT_STATUSES.find(s => s.value === status)?.label || 'Pendiente';
+    return PROJECT_STATUSES.find(s => s.value === status)?.label || 'Activo';
   }
 
   function clientName(id: string | null) {
@@ -1010,6 +1028,7 @@ export default function App() {
 
   const approved = diagnoses.filter(d => d.status === 'approved');
   const pending = diagnoses.filter(d => d.status !== 'approved');
+
   const filteredProjects = selectedClientId
     ? projects.filter(p => p.client_id === selectedClientId)
     : projects;
@@ -1289,7 +1308,11 @@ export default function App() {
               </div>
 
               {projectFormOpen && (
-                <div className="panel" style={{ marginBottom: 20 }}>
+                <div
+                  ref={projectFormRef}
+                  className="panel"
+                  style={{ marginBottom: 20 }}
+                >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3>{editingProjectId ? 'Editar proyecto' : 'Crear proyecto'}</h3>
                     <button onClick={() => setProjectFormOpen(false)}><X size={16} /></button>
