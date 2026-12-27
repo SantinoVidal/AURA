@@ -393,3 +393,53 @@
 @media (max-width: 640px) {
   .dashboard-orbit img { width: 58px; height: 58px; }
 }
+
+
+/* AURA · autenticación por correo, estados y accesibilidad */
+.auth-eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--teal-dark);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.auth-form { display: flex; flex-direction: column; gap: 17px; margin-top: 22px; }
+.auth-form .btn { width: 100%; margin-top: 3px; }
+.auth-input-wrap { position: relative; display: flex; align-items: center; }
+.auth-input-wrap > svg:first-child {
+  position: absolute; left: 14px; z-index: 1;
+  color: #718397; pointer-events: none;
+}
+.auth-input-wrap .control { padding-left: 43px; padding-right: 44px; }
+.auth-visibility {
+  position: absolute; right: 7px; display: grid; place-items: center;
+  width: 36px; height: 36px; border: 0; border-radius: 9px;
+  color: #61758a; background: transparent; cursor: pointer;
+}
+.auth-visibility:hover { color: var(--navy); background: #edf4f5; }
+.auth-visibility:focus-visible, .auth-text-link:focus-visible {
+  outline: 3px solid rgb(91 192 190 / .45); outline-offset: 2px;
+}
+.auth-divider { display: flex; align-items: center; gap: 13px; margin: 20px 0 14px; color: #8392a2; font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: #e5ecef; }
+.auth-text-link {
+  padding: 0; border: 0; color: #176d78; background: transparent;
+  font: inherit; font-weight: 700; cursor: pointer; text-decoration: none;
+}
+.auth-text-link:hover { color: var(--navy); text-decoration: underline; }
+.auth-forgot { display: block; margin: 13px 0 0 auto; font-size: 13px; }
+.auth-switch { margin-top: 20px; color: #65758a; font-size: 13px; text-align: center; }
+.auth-footnote { display: block; margin-top: 22px; color: #8190a0; font-size: 11px; line-height: 1.55; text-align: center; }
+.auth-notice {
+  margin-top: 16px; padding: 13px 15px; border: 1px solid #b9e3d9;
+  border-radius: 12px; color: #155e52; background: #effaf6;
+  font-size: 13px; line-height: 1.55;
+}
+@media (max-width: 860px) {
+  .login-panel > div { width: min(440px, 100%); }
+}
+@media (max-width: 640px) {
+  .auth-form { gap: 15px; }
+  .auth-switch { margin-top: 17px; }
+}
