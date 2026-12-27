@@ -316,7 +316,7 @@ export const handler = async (event) => {
   try {
     if (
       typeof event.body !== "string" ||
-      event.body.length > 12000
+      Buffer.byteLength(event.body, "utf8") > 12000
     ) {
       return jsonResponse(413, {
         error: "La solicitud es demasiado grande."
