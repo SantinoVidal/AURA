@@ -17,9 +17,9 @@ function friendlyError(message: string) {
   return 'No pudimos completar la solicitud. Revisá los datos e intentá nuevamente.';
 }
 
-export default function Login() {
+export default function Login({ recovery = false }: { recovery?: boolean }) {
   const navigate = useNavigate();
-  const resetRoute = window.location.pathname === '/reset-password' || new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
+  const resetRoute = recovery || window.location.pathname === '/reset-password' || new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
   const [mode, setMode] = useState<Mode>(resetRoute ? 'reset' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,14 +29,17 @@ export default function Login() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  function changeMode(next: Mode) {
+  async function changeMode(next: Mode) {
     setMode(next);
     setError('');
     setNotice('');
     setPassword('');
     setConfirmPassword('');
     if (next === 'reset') navigate('/reset-password');
-    else if (mode === 'reset') navigate('/');
+    else if (mode === 'reset') {
+      await supabase.auth.signOut({ scope: 'local' });
+      navigate('/', { replace: true });
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
