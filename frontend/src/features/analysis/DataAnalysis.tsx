@@ -11,12 +11,14 @@ import {
   ROW_NUMBER_FIELD, type AnalysisResult, type DataRow, type Summary
 } from './logic';
 import { AiReport, Quality, Statistics } from './Results';
+import { useI18n } from '../../i18n';
 
 const TABS = ['Vista previa', 'Calidad', 'Estadísticas', 'Análisis IA'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function DataAnalysis() {
   const { user } = useWorkspace();
+  const { language } = useI18n();
   const { success, failure, confirm } = useFeedback();
   const [view, setView] = useState<'Archivo actual' | 'Historial'>('Archivo actual');
   const [rows, setRows] = useState<DataRow[]>([]);
@@ -135,7 +137,8 @@ export default function DataAnalysis() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           dataset: rows.slice(0, 100),
-          metadata: { file_name: fileName, row_count: summary.rowCount, column_count: summary.columnCount, columns: summary.profiles }
+          metadata: { file_name: fileName, row_count: summary.rowCount, column_count: summary.columnCount, columns: summary.profiles },
+          language
         })
       });
       const result: any = await response.json().catch(() => { throw new Error('El servidor devolvió una respuesta que no se pudo interpretar.'); });
@@ -264,10 +267,10 @@ export default function DataAnalysis() {
           )}
 
           <Stats items={[
-            { label: 'Filas', value: summary.rowCount.toLocaleString('es-AR') },
+            { label: 'Filas', value: summary.rowCount.toLocaleString(language === 'en' ? 'en-US' : 'es-AR') },
             { label: 'Columnas', value: summary.columnCount },
-            { label: 'Valores faltantes', value: summary.missingTotal.toLocaleString('es-AR') },
-            { label: 'Duplicados exactos', value: summary.duplicateCount.toLocaleString('es-AR') }
+            { label: 'Valores faltantes', value: summary.missingTotal.toLocaleString(language === 'en' ? 'en-US' : 'es-AR') },
+            { label: 'Duplicados exactos', value: summary.duplicateCount.toLocaleString(language === 'en' ? 'en-US' : 'es-AR') }
           ]} />
 
           <div className="toolbar">
