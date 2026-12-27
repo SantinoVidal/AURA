@@ -455,3 +455,53 @@ test("data analysis: rejects samples above the 100-row consent limit before rate
     restoreEnvironment();
   }
 });
+
+
+test("data analysis: rejects unsupported HTTP methods before contacting dependencies", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; throw new Error("Unexpected network request"); };
+  try {
+    const response = await dataAnalysisHandler({ httpMethod: "GET", headers: {}, body: "" });
+    assert.equal(response.statusCode, 405);
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("data analysis: rejects malformed JSON after authentication without consuming rate limits", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).endsWith("/auth/v1/user")) return jsonResponse(200, { id: "user-test-id" });
+    throw new Error("Malformed JSON must be rejected before rate limiting");
+  };
+  try {
+    const response = await dataAnalysisHandler({
+      httpMethod: "POST",
+      headers: { authorization: "Bearer test-user-token" },
+      body: "{invalid-json"
+    });
+    assert.equal(response.statusCode, 400);
+    assert.equal(calls.length, 1);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("data analysis: rejects oversized request bodies before parsing", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return jsonResponse(200, { id: "user-test-id" });
+    throw new Error("Oversized body must be rejected before rate limiting");
+  };
+  try {
+    const response = await dataAnalysisHandler({
+      httpMethod: "POST",
+      headers: { authorization: "Bearer test-user-token" },
+      body: " ".repeat(100001)
+    });
+    assert.equal(response.statusCode, 413);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
