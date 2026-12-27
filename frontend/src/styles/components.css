@@ -207,3 +207,79 @@ input[type='checkbox'] { width: 20px; height: 20px; flex: none; accent-color: va
 .tabs { gap: 5px; border-bottom-color: #dce6e9; }
 .tab { padding: 11px 15px; border-radius: 10px 10px 0 0; font-size: 13px; }
 .tab[aria-selected='true'] { color: var(--navy); border-bottom-color: var(--teal); background: rgb(91 192 190 / .09); }
+
+
+/* AURA · acciones de proyectos: controles visibles y táctiles */
+.cell-actions {
+  display: table-cell;
+  min-width: 116px;
+  padding-inline: 18px !important;
+  vertical-align: middle;
+}
+.cell-actions .btn.btn-icon,
+.cell-actions .btn.btn-icon.btn-compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  margin-inline-start: 6px;
+  border: 1px solid #dce6e9;
+  border-radius: 12px;
+  background: #f4f8f9;
+  color: var(--petrol);
+}
+.cell-actions .btn.btn-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.1;
+}
+.cell-actions .btn.btn-icon:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: rgb(91 192 190 / .14);
+  color: var(--navy);
+  transform: translateY(-1px);
+}
+.cell-actions .btn.btn-icon:last-child {
+  color: #a83243;
+  background: #fff7f8;
+  border-color: #f0dadd;
+}
+.cell-actions .btn.btn-icon:last-child:hover:not(:disabled) {
+  color: #852638;
+  background: #fce9ec;
+  border-color: #e8bfc6;
+}
+.cell-actions .btn.btn-icon:focus-visible {
+  outline: 3px solid rgb(91 192 190 / .35);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .table-stack td.cell-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
+    padding-top: 12px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .table-stack td.cell-actions::before {
+    content: "Acciones";
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .cell-actions .btn.btn-icon,
+  .cell-actions .btn.btn-icon.btn-compact {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+  }
+}
