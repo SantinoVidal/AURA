@@ -14,7 +14,9 @@ export const handler = async (event) => {
   try {
     const auth=await fetch(`${supabaseUrl}/auth/v1/user`,{headers:{apikey:apiKey,Authorization:`Bearer ${match[1]}`},signal:AbortSignal.timeout(10000)});
     if(!auth.ok) return response(401,{error:"Tu sesión expiró. Volvé a iniciar sesión."},cors);
-    user=await auth.json(); const parts=match[1].split(".");
+    user=await auth.json();
+    if(!user||typeof user.id!=="string"||!user.id) return response(401,{error:"No se pudo verificar tu identidad."},cors);
+    const parts=match[1].split(".");
     if(parts.length!==3) throw new Error("invalid token");
     claims=JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"));
   } catch { return response(401,{error:"No se pudo verificar tu sesión."},cors); }
