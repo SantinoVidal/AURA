@@ -12,14 +12,12 @@ import {
 } from './logic';
 import { AiReport, Quality, Statistics } from './Results';
 import { useI18n } from '../../i18n';
-import { useI18n } from '../../i18n';
 
 const TABS = ['Vista previa', 'Calidad', 'Estadísticas', 'Análisis IA'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function DataAnalysis() {
   const { user } = useWorkspace();
-  const { language } = useI18n();
   const { language } = useI18n();
   const { success, failure, confirm } = useFeedback();
   const [view, setView] = useState<'Archivo actual' | 'Historial'>('Archivo actual');
