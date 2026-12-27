@@ -10,7 +10,7 @@ type Mode = 'login' | 'register' | 'forgot' | 'reset';
 function friendlyError(message: string) {
   const value = message.toLowerCase();
   if (value.includes('invalid login credentials')) return 'El correo o la contraseña no son correctos.';
-  if (value.includes('email not confirmed')) return 'Primero tenés que confirmar tu correo desde el mensaje que te enviamos.';
+  if (value.includes('email not confirmed')) return 'Tu correo todavía no está confirmado. Podés solicitar otro mensaje de confirmación.';
   if (value.includes('password should be') || value.includes('password is too')) return 'La contraseña debe tener al menos 8 caracteres.';
   if (value.includes('rate limit') || value.includes('too many requests')) return 'Hubo demasiados intentos. Esperá unos minutos y volvé a probar.';
   if (value.includes('user already registered')) return 'No se pudo crear la cuenta con esos datos. Probá iniciar sesión o recuperar tu contraseña.';
@@ -26,6 +26,8 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -33,6 +35,7 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
     setMode(next);
     setError('');
     setNotice('');
+    setNeedsConfirmation(false);
     setPassword('');
     setConfirmPassword('');
     if (next === 'reset') navigate('/reset-password');
@@ -42,10 +45,31 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
     }
   }
 
+  async function resendConfirmation() {
+    if (!email.trim()) return;
+    setResendLoading(true);
+    setError('');
+    setNotice('');
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin }
+      });
+      if (error) throw error;
+      setNotice('Si la cuenta está pendiente de confirmación, enviaremos un nuevo correo. Revisá también la carpeta de spam.');
+    } catch (cause) {
+      setError(cause instanceof Error ? friendlyError(cause.message) : 'No pudimos reenviar el correo. Intentá nuevamente.');
+    } finally {
+      setResendLoading(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     setNotice('');
+    setNeedsConfirmation(false);
     setLoading(true);
     try {
       if (mode === 'login') {
@@ -64,6 +88,7 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
         });
         if (error) throw error;
         if (!data.session) {
+          setNeedsConfirmation(true);
           setNotice('Si el correo puede registrarse, te enviaremos un mensaje para confirmar la cuenta. Revisá también la carpeta de spam.');
         }
       } else if (mode === 'forgot') {
@@ -88,7 +113,9 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
         setNotice('Tu contraseña se actualizó. Ya podés ingresar con ella.');
       }
     } catch (cause) {
-      setError(cause instanceof Error ? friendlyError(cause.message) : 'Ocurrió un error inesperado.');
+      const message = cause instanceof Error ? cause.message : '';
+      if (message.toLowerCase().includes('email not confirmed')) setNeedsConfirmation(true);
+      setError(message ? friendlyError(message) : 'Ocurrió un error inesperado.');
     } finally {
       setLoading(false);
     }
@@ -97,12 +124,14 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
   async function loginWithGoogle() {
     setLoading(true);
     setError('');
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin }
-    });
-    if (error) {
-      setError(friendlyError(error.message));
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin }
+      });
+      if (error) throw error;
+    } catch (cause) {
+      setError(cause instanceof Error ? friendlyError(cause.message) : 'No pudimos iniciar sesión con Google.');
       setLoading(false);
     }
   }
@@ -140,7 +169,12 @@ export default function Login({ recovery = false }: { recovery?: boolean }) {
           <h2>{titles[mode]}</h2>
           <p>{descriptions[mode]}</p>
           {error && <ErrorState message={error} />}
-          {notice && <div className="auth-notice" role="status">{notice}</div>}
+          {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
+          {needsConfirmation && (
+            <button className="auth-text-link auth-resend" type="button" onClick={resendConfirmation} disabled={resendLoading || loading}>
+              {resendLoading ? 'Enviando…' : 'Reenviar correo de confirmación'}
+            </button>
+          )}
 
           <form className="auth-form" onSubmit={submit}>
             {mode !== 'reset' && (
