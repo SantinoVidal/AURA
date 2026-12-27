@@ -1,10 +1,17 @@
 services:
   api:
     build: ./backend
-    ports: ["8000:8000"]
-    environment: {MAX_UPLOAD_MB: "15"}
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      MAX_UPLOAD_MB: "15"
+      AURA_ENV: "development"
+      AURA_ALLOWED_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
   web:
     build: ./frontend
-    ports: ["5173:5173"]
-    environment: {VITE_API_URL: "http://localhost:8000"}
-    depends_on: [api]
+    ports:
+      - "127.0.0.1:5173:5173"
+    environment:
+      VITE_API_URL: "http://localhost:8000"
+    depends_on:
+      - api
