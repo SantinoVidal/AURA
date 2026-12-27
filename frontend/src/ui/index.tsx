@@ -1,5 +1,5 @@
 import {
-  forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes,
+  Children, cloneElement, isValidElement, forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes,
   type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes
 } from 'react';
 import { AlertTriangle, LoaderCircle, type LucideIcon } from 'lucide-react';
@@ -46,7 +46,14 @@ export function TextArea({ label, hint, ...props }: TextareaHTMLAttributes<HTMLT
 
 export function Select({ label, hint, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
   const id = useId();
-  return <Field id={id} label={label} hint={hint}><select id={id} className="control" {...props}>{children}</select></Field>;
+  const { tr } = useI18n();
+  const localized = Children.map(children, child => {
+    if (isValidElement<{ children?: ReactNode }>(child) && child.type === 'option' && typeof child.props.children === 'string') {
+      return cloneElement(child, {}, tr(child.props.children));
+    }
+    return child;
+  });
+  return <Field id={id} label={label} hint={hint}><select id={id} className="control" {...props}>{localized}</select></Field>;
 }
 
 export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
