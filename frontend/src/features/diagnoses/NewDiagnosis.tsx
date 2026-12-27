@@ -6,9 +6,11 @@ import { createDiagnosis } from '../../data/diagnoses';
 import { errorText } from '../../data/types';
 import { useFeedback } from '../../ui/feedback';
 import { Button, ErrorState, PageHeader, Panel, Skeleton, TextArea, TextInput } from '../../ui';
+import { useI18n } from '../../i18n';
 
 export default function NewDiagnosis() {
   const { user, reload } = useWorkspace();
+  const { language } = useI18n();
   const { success, failure } = useFeedback();
   const navigate = useNavigate();
   const [form, setForm] = useState({ company_name: '', industry: '', challenge: '', desired_outcome: '' });
@@ -26,7 +28,7 @@ export default function NewDiagnosis() {
     setLoading(true);
     setError('');
     try {
-      const { id, warning } = await createDiagnosis(user.id, form);
+      const { id, warning } = await createDiagnosis(user.id, form, language);
       await reload();
       if (warning) failure(warning); else success('Diagnóstico generado y guardado.');
       navigate(`/diagnosticos/${id}`);
