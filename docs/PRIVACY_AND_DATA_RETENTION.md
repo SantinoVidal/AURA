@@ -28,10 +28,10 @@ La retención debe configurarse y comunicarse antes del lanzamiento:
 - Metadatos de límites por usuario y hashes HMAC de IP: purga automática diaria de registros con más de 48 horas (pg_cron, 03:17 UTC).
 - Logs técnicos: evitar contenido de archivos, prompts, tokens o respuestas completas; definir un máximo de 30 días en el proveedor.
 - Backups: sujetarse al ciclo de expiración del proveedor y documentarse.
-Al guardar un análisis, la aplicación conserva en Supabase el resultado, los perfiles y una muestra de hasta 100 filas. El usuario debe poder revisar y eliminar cada elemento desde su historial. No se ejecuta borrado automático de registros empresariales en esta entrega para evitar pérdida irreversible de trabajo. El job programado purga hashes HMAC de IP y contadores de rate limit antiguos; no elimina datos empresariales ni archivos del usuario.
+Al guardar un análisis, la aplicación conserva en Supabase el resultado, los perfiles y una muestra de hasta 100 filas. El usuario puede revisar y eliminar cada elemento desde su historial. La sección «Privacidad y cuenta» permite exportar en JSON, con paginación, los registros propios de clientes, proyectos, diagnósticos, versiones y análisis. También permite solicitar el cierre de cuenta con confirmación explícita y autenticación reciente; el borrado de Auth elimina en cascada los registros relacionados. No hay buckets de Storage configurados. El job programado purga hashes HMAC de IP y contadores de rate limit antiguos; no elimina datos empresariales por antigüedad.
 
 ## Derechos y solicitudes
-Implementar un canal visible para acceso, rectificación, actualización y eliminación de datos, además de un procedimiento para cerrar la cuenta y eliminar los datos asociados. Verificar que las solicitudes cubran tablas, archivos de Storage, logs y copias de seguridad dentro de los límites del proveedor.
+La sección de privacidad permite acceso mediante exportación y eliminación de cuenta/datos asociados. La rectificación y actualización se realizan desde las funciones de gestión disponibles en la aplicación. Las solicitudes relativas a logs y backups del proveedor deben tramitarse según sus políticas y condiciones contractuales.
 
 ## Seguridad
 - HTTPS y cabeceras de seguridad en el sitio.
@@ -40,6 +40,8 @@ Implementar un canal visible para acceso, rectificación, actualización y elimi
 - Verificación de sesión en las funciones de IA.
 - Límites por usuario y por IP antes de llamar a Gemini. El RPC nuevo de usuario acepta únicamente llamadas del rol de servicio; una función de compatibilidad temporal conserva el límite fijo 10/600 para la versión de producción anterior.
 - No almacenar direcciones IP sin procesar: se guarda HMAC-SHA256 con secreto del servidor.
+- La eliminación de cuenta requiere sesión autenticada recientemente, confirmación explícita y límite de cinco solicitudes por IP/hora.
+- La eliminación de Auth invalida la renovación de sesión; los JWT ya emitidos pueden permanecer válidos hasta su vencimiento, según el modelo de sesiones de Supabase.
 - Respuestas de IA y datos privados con Cache-Control: no-store.
 - Revisar periódicamente RLS, grants, RPC SECURITY DEFINER y políticas de Storage con el script de auditoría.
 
@@ -50,6 +52,6 @@ Ante sospecha de exposición: revocar/rotar secretos afectados, bloquear la ruta
 1. Completar los datos legales del responsable y publicar política/terminos.
 2. Confirmar regiones, acuerdos y retención de Supabase, Netlify y Google.
 3. Ejecutar el SQL de auditoría y revisar buckets/policies/grants.
-4. Implementar flujo de exportación y eliminación de cuenta/datos.
+4. Verificar el flujo de exportación y eliminación en un entorno de prueba, incluyendo la autenticación reciente y la cascada.
 5. Verificar periódicamente la ejecución del job de limpieza de metadatos de rate limit (48 h).
 6. Realizar prueba de aislamiento entre dos usuarios y revisión de seguridad independiente.
