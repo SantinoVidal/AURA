@@ -2,22 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
-  Activity,
-  AlertCircle,
-  BarChart3,
-  CheckCircle2,
-  Database,
-  Download,
-  FileSpreadsheet,
-  History,
-  RefreshCw,
-  Save,
-  Search,
-  Sparkles,
-  Table2,
-  Trash2,
-  Upload,
-  X
+  Activity, AlertCircle, CheckCircle2, Database, Download,
+  FileSpreadsheet, History, RefreshCw, Save, Search, Sparkles,
+  Table2, Trash2, Upload, X
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
@@ -67,6 +54,18 @@ type AnalysisResult = {
   ai_model?: string;
   disclaimer?: string;
   [key: string]: unknown;
+};
+
+type ValidationFinding = {
+  id: string;
+  title: string;
+  description: string;
+  rows: string;
+  columns: string;
+  evidence: string;
+  impact: string;
+  action: string;
+  severity: 'high' | 'medium' | 'info';
 };
 
 type Props = {
@@ -217,7 +216,7 @@ function downloadFile(content: string, fileName: string, type: string) {
   link.download = fileName;
   link.click();
 
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function priorityLabel(value: unknown): string {
@@ -228,6 +227,10 @@ function priorityLabel(value: unknown): string {
 
 function safeArray(value: unknown): any[] {
   return Array.isArray(value) ? value : [];
+}
+
+function isMissing(value: unknown): boolean {
+  return value === null || value === undefined || String(value).trim() === '';
 }
 
 export default function DataAnalysis({ user }: Props) {
@@ -263,7 +266,10 @@ export default function DataAnalysis({ user }: Props) {
     let duplicates = 0;
 
     rows.forEach(row => {
-      const key = JSON.stringify(row);
+      const key = JSON.stringify(
+        Object.keys(row).sort().map(key => row[key] ?? '')
+      );
+
       if (seen.has(key)) duplicates++;
       else seen.add(key);
     });
@@ -287,6 +293,105 @@ export default function DataAnalysis({ user }: Props) {
     () => (rows.length ? Object.keys(rows[0]) : []),
     [rows]
   );
+
+  // VALIDACIONES AUTOMÁTICAS SOBRE LOS DATOS ORIGINALES
+  const validationFindings = useMemo<ValidationFinding[]>(() => {
+    if (!rows.length || !columns.length) return [];
+
+    const findings: ValidationFinding[] = [];
+
+    // 1. Duplicados exactos: compara todas las columnas.
+    const duplicateGroups = new Map<string, number[]>();
+
+    rows.forEach((row, index) => {
+      const key = JSON.stringify(columns.map(column => row[column] ?? ''));
+      const positions = duplicateGroups.get(key) || [];
+      positions.push(index + 2);
+      duplicateGroups.set(key, positions);
+    });
+
+    duplicateGroups.forEach(positions => {
+      if (positions.length < 2) return;
+
+      findings.push({
+        id: `duplicate-${positions.join('-')}`,
+        title: 'Filas duplicadas exactas',
+        description: 'Se encontraron registros que tienen los mismos valores en todas las columnas.',
+        rows: positions.slice(0, 50).join(', ') +
+          (positions.length > 50 ? ' y otras filas' : ''),
+        columns: columns.join(', '),
+        evidence: `${positions.length} apariciones idénticas.`,
+        impact: 'Puede inflar cantidades, totales y métricas agregadas si los registros se contabilizan más de una vez.',
+        action: 'Verificar si son duplicaciones accidentales antes de eliminar registros.',
+        severity: 'high'
+      });
+    });
+
+    // 2. Valores faltantes por columna.
+    profiles.forEach(profile => {
+      if (!profile.missing) return;
+
+      const affectedRows = rows
+        .map((row, index) => isMissing(row[profile.name]) ? index + 2 : null)
+        .filter((value): value is number => value !== null);
+
+      findings.push({
+        id: `missing-${profile.name}`,
+        title: `Valores faltantes en ${profile.name}`,
+        description: `La columna contiene ${profile.missing} registros sin información.`,
+        rows: affectedRows.slice(0, 50).join(', ') +
+          (affectedRows.length > 50 ? ' y otras filas' : ''),
+        columns: profile.name,
+        evidence: `${profile.missing} de ${rows.length} registros incompletos (${formatNumber(profile.missing / rows.length * 100)}%).`,
+        impact: 'Puede reducir la precisión de cálculos, comparaciones y análisis que dependan de esta columna.',
+        action: 'Revisar el origen de los datos y completar los valores cuando exista información confiable. No reemplazar automáticamente sin criterio.',
+        severity: profile.missing / rows.length >= 0.2 ? 'high' : 'medium'
+      });
+    });
+
+    // 3. Identificadores repetidos: se informan, pero no se consideran errores automáticamente.
+    const idColumns = columns.filter(column =>
+      /(id|identificador|codigo|código|venta|factura|pedido|transaccion|transacción)/i.test(column)
+    );
+
+    idColumns.forEach(column => {
+      const counts = new Map<string, number[]>();
+
+      rows.forEach((row, index) => {
+        const value = String(row[column] ?? '').trim();
+        if (!value) return;
+
+        const positions = counts.get(value) || [];
+        positions.push(index + 2);
+        counts.set(value, positions);
+      });
+
+      const repeated = Array.from(counts.entries())
+        .filter(([, positions]) => positions.length > 1);
+
+      if (!repeated.length) return;
+
+      const examples = repeated.slice(0, 8);
+
+      findings.push({
+        id: `repeated-${column}`,
+        title: `Identificadores repetidos en ${column}`,
+        description: `Se encontraron ${repeated.length} identificadores con más de una aparición.`,
+        rows: examples.map(([value, positions]) =>
+          `${value}: filas ${positions.join(', ')}`
+        ).join(' | '),
+        columns: column,
+        evidence: examples.map(([value, positions]) =>
+          `${value} (${positions.length} apariciones)`
+        ).join(', '),
+        impact: 'La repetición puede ser legítima cuando una venta, factura o pedido contiene varias líneas de productos. También puede indicar inconsistencias si el identificador debería ser único.',
+        action: 'Comprobar el modelo de datos y determinar si el identificador representa una operación completa o una línea individual antes de tratarlo como error.',
+        severity: 'info'
+      });
+    });
+
+    return findings;
+  }, [rows, columns, profiles]);
 
   useEffect(() => {
     if (rows.length) {
@@ -448,7 +553,15 @@ export default function DataAnalysis({ user }: Props) {
           rowCount: rows.length,
           columnCount: columns.length,
           columns: profiles,
-          sample
+          sample,
+          // Formato requerido por la función de Netlify.
+          dataset: sample,
+          metadata: {
+            file_name: fileName,
+            row_count: rows.length,
+            column_count: columns.length,
+            columns: profiles
+          }
         })
       });
 
@@ -464,7 +577,7 @@ export default function DataAnalysis({ user }: Props) {
         throw new Error(result?.error || 'No se pudo completar el análisis.');
       }
 
-      const receivedAnalysis = result.analysis || result;
+      const receivedAnalysis = result?.analysis || result;
 
       if (
         !receivedAnalysis ||
@@ -508,6 +621,7 @@ export default function DataAnalysis({ user }: Props) {
           profiles,
           missingTotal,
           duplicateCount,
+          validationFindings,
           sample: rows.slice(0, 100)
         }
       };
@@ -608,7 +722,12 @@ export default function DataAnalysis({ user }: Props) {
       `Filas: ${rows.length}`,
       `Columnas: ${columns.length}`,
       `Valores faltantes: ${missingTotal}`,
-      `Filas duplicadas: ${duplicateCount}`,
+      `Filas duplicadas exactas: ${duplicateCount}`,
+      '',
+      'VALIDACIONES AUTOMÁTICAS',
+      ...validationFindings.map((item, index) =>
+        `${index + 1}. ${item.title}\n${item.description}\nFilas: ${item.rows}\nColumnas: ${item.columns}\nEvidencia: ${item.evidence}\nImpacto: ${item.impact}\nAcción recomendada: ${item.action}\nSeveridad: ${item.severity}`
+      ),
       '',
       'PERFIL DE COLUMNAS',
       ...profiles.map(profile =>
@@ -945,7 +1064,7 @@ export default function DataAnalysis({ user }: Props) {
                 </div>
 
                 <div className="rounded-xl bg-slate-950 p-4">
-                  <p className="text-xs text-slate-400">Registros duplicados</p>
+                  <p className="text-xs text-slate-400">Registros duplicados exactos</p>
                   <p className="text-2xl font-bold mt-2">{duplicateCount}</p>
                 </div>
               </div>
@@ -978,6 +1097,65 @@ export default function DataAnalysis({ user }: Props) {
                     </div>
                   );
                 })}
+              </div>
+
+              <div className="mt-7 space-y-3">
+                <div>
+                  <h3 className="font-semibold">Hallazgos y validación automática</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Controles calculados directamente sobre los registros cargados.
+                    Las filas indicadas corresponden al archivo original, contando el encabezado como fila 1.
+                  </p>
+                </div>
+
+                {validationFindings.length === 0 ? (
+                  <div className="rounded-xl bg-slate-950 p-4 text-sm text-slate-400">
+                    No se detectaron problemas mediante las validaciones automáticas disponibles.
+                  </div>
+                ) : (
+                  validationFindings.map(item => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <h4 className="font-semibold text-slate-200">{item.title}</h4>
+                        <span className={`rounded-full px-3 py-1 text-xs ${
+                          item.severity === 'high'
+                            ? 'bg-red-500/10 text-red-300'
+                            : item.severity === 'medium'
+                              ? 'bg-amber-500/10 text-amber-300'
+                              : 'bg-blue-500/10 text-blue-300'
+                        }`}>
+                          {item.severity === 'high'
+                            ? 'Prioridad alta'
+                            : item.severity === 'medium'
+                              ? 'Revisar'
+                              : 'Informativo'}
+                        </span>
+                      </div>
+
+                      <p className="text-sm text-slate-300">{item.description}</p>
+
+                      <div className="grid md:grid-cols-2 gap-3">
+                        <div className="rounded-lg bg-slate-900 p-3">
+                          <p className="text-xs font-semibold text-slate-500 mb-1">Filas afectadas</p>
+                          <p className="text-sm text-slate-300 break-words">{item.rows || 'No identificadas'}</p>
+                        </div>
+                        <div className="rounded-lg bg-slate-900 p-3">
+                          <p className="text-xs font-semibold text-slate-500 mb-1">Columnas afectadas</p>
+                          <p className="text-sm text-slate-300 break-words">{item.columns || 'No identificadas'}</p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 text-sm">
+                        <p><span className="font-semibold text-slate-400">Evidencia: </span><span className="text-slate-300">{item.evidence}</span></p>
+                        <p><span className="font-semibold text-slate-400">Impacto: </span><span className="text-slate-300">{item.impact}</span></p>
+                        <p><span className="font-semibold text-slate-400">Acción recomendada: </span><span className="text-slate-300">{item.action}</span></p>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -1095,7 +1273,6 @@ export default function DataAnalysis({ user }: Props) {
 
               {analysis && (
                 <div className="space-y-6">
-
                   <section className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-5">
                     <div className="flex items-center gap-2 mb-3">
                       <Sparkles size={19} className="text-violet-400" />
@@ -1119,7 +1296,7 @@ export default function DataAnalysis({ user }: Props) {
                           <div key={index} className="rounded-xl border border-slate-800 bg-slate-950 p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                               <h4 className="font-semibold text-slate-200">
-                                {item?.title || `Hallazgo ${index + 1}`}
+                                {String(item?.title || `Hallazgo ${index + 1}`)}
                               </h4>
 
                               <span className="rounded-full bg-violet-500/10 px-3 py-1 text-xs text-violet-300">
@@ -1147,6 +1324,62 @@ export default function DataAnalysis({ user }: Props) {
                     </section>
                   )}
 
+                  {/* VALIDACIONES CALCULADAS DIRECTAMENTE SOBRE EL ARCHIVO */}
+                  <section>
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      <CheckCircle2 size={18} className="text-emerald-400" />
+                      Hallazgos y validación automática
+                    </h3>
+
+                    <p className="text-xs text-slate-500 mb-3">
+                      Evidencia comprobada directamente sobre los registros cargados, independiente de la interpretación de la IA.
+                    </p>
+
+                    {validationFindings.length === 0 ? (
+                      <div className="rounded-xl bg-slate-950 p-4 text-sm text-slate-400">
+                        No se detectaron problemas mediante las validaciones automáticas disponibles.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {validationFindings.map(item => (
+                          <div key={item.id} className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
+                            <div className="flex flex-wrap justify-between gap-2">
+                              <h4 className="font-semibold text-slate-200">{item.title}</h4>
+                              <span className={`rounded-full px-3 py-1 text-xs ${
+                                item.severity === 'high'
+                                  ? 'bg-red-500/10 text-red-300'
+                                  : item.severity === 'medium'
+                                    ? 'bg-amber-500/10 text-amber-300'
+                                    : 'bg-blue-500/10 text-blue-300'
+                              }`}>
+                                {item.severity === 'high' ? 'Prioridad alta' : item.severity === 'medium' ? 'Revisar' : 'Informativo'}
+                              </span>
+                            </div>
+
+                            <p className="text-sm text-slate-300">{item.description}</p>
+
+                            <div className="grid md:grid-cols-2 gap-3">
+                              <div className="rounded-lg bg-slate-900 p-3">
+                                <p className="text-xs font-semibold text-slate-500 mb-1">Filas afectadas</p>
+                                <p className="text-sm text-slate-300 break-words">{item.rows || 'No identificadas'}</p>
+                              </div>
+                              <div className="rounded-lg bg-slate-900 p-3">
+                                <p className="text-xs font-semibold text-slate-500 mb-1">Columnas afectadas</p>
+                                <p className="text-sm text-slate-300 break-words">{item.columns || 'No identificadas'}</p>
+                              </div>
+                            </div>
+
+                            <div className="space-y-2 text-sm">
+                              <p><span className="font-semibold text-slate-400">Evidencia: </span><span className="text-slate-300">{item.evidence}</span></p>
+                              <p><span className="font-semibold text-slate-400">Impacto: </span><span className="text-slate-300">{item.impact}</span></p>
+                              <p><span className="font-semibold text-slate-400">Acción recomendada: </span><span className="text-slate-300">{item.action}</span></p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
                   {analysisSections.map(section => {
                     const items = safeArray(analysis[section.key]);
 
@@ -1162,10 +1395,7 @@ export default function DataAnalysis({ user }: Props) {
                         <div className="space-y-2">
                           {items.map((item: any, index: number) => (
                             <div key={index} className="flex gap-3 rounded-xl bg-slate-950 p-4">
-                              <span className="text-violet-400 font-bold">
-                                {index + 1}.
-                              </span>
-
+                              <span className="text-violet-400 font-bold">{index + 1}.</span>
                               <p className="text-sm leading-relaxed text-slate-300">
                                 {typeof item === 'string'
                                   ? item
