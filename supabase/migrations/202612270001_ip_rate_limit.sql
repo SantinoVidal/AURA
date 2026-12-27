@@ -28,8 +28,8 @@ declare
   v_count integer;
   v_now timestamptz := now();
 begin
-  if auth.uid() is null then
-    raise exception 'authentication required' using errcode = '28000';
+  if auth.role() <> 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
   end if;
   if p_ip_hash is null or p_ip_hash !~ '^[a-f0-9]{64}$'
      or p_max_requests is null or p_max_requests < 1 or p_max_requests > 1000
@@ -62,8 +62,8 @@ begin
 end;
 $$;
 
-revoke all on function public.consume_ip_rate_limit(text, integer, integer) from public, anon;
-grant execute on function public.consume_ip_rate_limit(text, integer, integer) to authenticated;
+revoke all on function public.consume_ip_rate_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_ip_rate_limit(text, integer, integer) to service_role;
 
 -- Retain only a short operational window; schedule this statement daily
 -- with Supabase Cron after enabling pg_cron:
