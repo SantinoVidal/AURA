@@ -1053,3 +1053,94 @@ main.aura-main { margin-left:272px;min-width:0; }
   .aura-sidebar button,.aura-page button,.aura-analysis button,.aura-page,.aura-home-hero { transition:none!important;animation:none!important;transform:none!important; }
 }
 
+
+
+/* Account and privacy settings */
+.aura-settings { max-width:1180px; }
+.aura-settings-heading {
+  display:flex;justify-content:space-between;align-items:center;gap:24px;
+  padding-bottom:28px;margin-bottom:25px;border-bottom:1px solid #dce8eb;
+}
+.aura-settings-heading h1 { color:#103049;font:800 clamp(32px,3vw,43px) Manrope;letter-spacing:-1.4px; }
+.aura-settings-heading p { max-width:650px;color:#657e89;font-size:14px;line-height:1.7;margin:12px 0 0; }
+.aura-settings-shield {
+  display:flex;align-items:center;gap:11px;padding:13px 16px;
+  border:1px solid #d7e9e9;border-radius:13px;background:#f1f9f8;
+  color:#0c7288;font:700 9px 'DM Mono',monospace;letter-spacing:.8px;white-space:nowrap;
+}
+.aura-settings-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px; }
+.aura-settings-card {
+  min-width:0;display:grid;grid-template-columns:52px minmax(0,1fr);gap:19px;
+  padding:27px;border:1px solid #dce8eb;border-radius:19px;background:#fff;
+  box-shadow:0 9px 28px rgba(16,48,73,.05);
+}
+.aura-settings-icon {
+  width:52px;height:52px;display:grid;place-items:center;
+  border-radius:15px;background:#e8f6f6;color:#0c7288;
+}
+.aura-settings-copy { min-width:0; }
+.aura-settings-kicker { color:#0c7288;font:700 9px 'DM Mono',monospace;letter-spacing:1.1px; }
+.aura-settings-copy h2,.aura-confirm-modal h2 {
+  margin:8px 0 10px;color:#103049;font:800 22px Manrope;letter-spacing:-.5px;
+}
+.aura-settings-copy>p,.aura-confirm-modal>p { color:#667f8a;font-size:13px;line-height:1.75; }
+.aura-settings-copy ul { padding-left:18px;margin:17px 0 22px;color:#496775;font-size:12px;line-height:2; }
+.aura-settings-copy>.primary { min-height:47px;padding:0 17px;border-radius:11px;background:#0c7288;border-color:#0c7288;color:white;font-size:12px; }
+.aura-account-identity {
+  display:flex;align-items:center;gap:12px;margin:18px 0;padding:14px;
+  border:1px solid #e2ecee;border-radius:12px;background:#f8fbfc;
+}
+.aura-account-identity>span {
+  width:39px;height:39px;display:grid;place-items:center;border-radius:50%;
+  background:#dff1f1;color:#0c7288;font:800 14px Manrope;
+}
+.aura-account-identity>div { min-width:0;display:grid;gap:3px; }
+.aura-account-identity b { overflow-wrap:anywhere;color:#244b5c;font-size:12px; }
+.aura-account-identity small { color:#81969e;font-size:9px; }
+.aura-settings-warning {
+  display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:13px;
+  border:1px solid #f0e3cb;border-radius:11px;background:#fffaf1;
+  color:#866334;font-size:11px;line-height:1.6;
+}
+.aura-settings-warning svg { flex:0 0 auto; }
+.aura-danger-button {
+  min-height:45px;padding:0 16px;border:1px solid #efd5d7;border-radius:11px;
+  display:inline-flex;align-items:center;gap:9px;background:#fff7f7;color:#a13f49;
+  font:700 12px 'DM Sans',sans-serif;
+}
+.aura-danger-button:hover:not(:disabled) { background:#ffeded;border-color:#dfaeb3; }
+.aura-settings-message,.aura-settings-error {
+  display:flex;align-items:center;gap:10px;margin-top:18px;padding:14px 16px;
+  border-radius:12px;font-size:12px;
+}
+.aura-settings-message { border:1px solid #cce8df;background:#f1faf6;color:#286d55; }
+.aura-settings-error { border:1px solid #f0d6d8;background:#fff5f5;color:#a13f49; }
+.aura-modal-backdrop {
+  position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;
+  background:rgba(9,35,49,.48);backdrop-filter:blur(7px);
+}
+.aura-confirm-modal {
+  width:min(100%,480px);padding:30px;border:1px solid #dce8eb;border-radius:20px;
+  background:#fff;box-shadow:0 24px 80px rgba(9,35,49,.24);
+}
+.aura-modal-warning {
+  width:48px;height:48px;display:grid;place-items:center;margin-bottom:18px;
+  border-radius:14px;background:#fff2e9;color:#b66c35;
+}
+.aura-confirm-modal label { display:block;margin:20px 0 8px;color:#315465;font-size:12px;font-weight:700; }
+.aura-confirm-modal input {
+  width:100%;height:48px;padding:0 14px;border:1px solid #d2e1e5;border-radius:10px;
+  background:#fbfdfd;color:#103049;font:600 14px 'DM Sans',sans-serif;
+}
+.aura-modal-actions { display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap; }
+.aura-modal-actions>button:first-child {
+  min-height:44px;padding:0 16px;border:1px solid #d0e0e4;border-radius:10px;
+  background:#fff;color:#315465;font:700 12px 'DM Sans',sans-serif;
+}
+@media(max-width:850px) { .aura-settings-grid { grid-template-columns:1fr; } }
+@media(max-width:640px) {
+  .aura-settings-heading { align-items:flex-start;flex-direction:column; }
+  .aura-settings-card { grid-template-columns:1fr;padding:21px; }
+  .aura-modal-actions { flex-direction:column-reverse; }
+  .aura-modal-actions button { width:100%;justify-content:center; }
+}
