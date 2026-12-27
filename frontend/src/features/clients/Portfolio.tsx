@@ -52,7 +52,7 @@ function ProjectTable({ items, showClient }: { items: Project[]; showClient?: bo
           {items.map(p => (
             <tr key={p.id}>
               <td data-label={tr("Proyecto")}><b className="cell-title">{p.name}</b>{p.description && <small className="clamp">{p.description}</small>}</td>
-              {showClient && <td data-label={tr("Cliente")}>{p.client_id ? <Link className="link" to={`/clientes/${p.client_id}`}>{clientName(p.client_id)}</Link> : 'Sin cliente'}</td>}
+              {showClient && <td data-label={tr("Cliente")}>{p.client_id ? <Link className="link" to={`/clientes/${p.client_id}`}>{clientName(p.client_id)}</Link> : tr('Sin cliente')}</td>}
               <td data-label={tr("Estado")}><Badge tone={PROJECT_TONE[p.status]}>{projectStatusLabel(p.status)}</Badge></td>
               <td data-label={tr("Diagnósticos")} className="num">{diagnoses.filter(d => d.project_id === p.id).length}</td>
               <td className="cell-actions">
@@ -84,12 +84,12 @@ export function Clients() {
           ? <EmptyState icon={Users} title={clients.length ? 'Sin resultados' : 'Todavía no hay clientes'}
               text={clients.length ? 'Probá con otra búsqueda.' : 'Registrá tu primer cliente para organizar la cartera.'} />
           : <table className="table table-stack">
-              <thead><tr><th>{tr('Cliente')}</th><th>{tr('Contacto')}</th><th>Proyectos</th><th>{tr('Diagnósticos')}</th></tr></thead>
+              <thead><tr><th>{tr('Cliente')}</th><th>{tr('Contacto')}</th><th>{tr('Proyectos')}</th><th>{tr('Diagnósticos')}</th></tr></thead>
               <tbody>{items.map(c => (
                 <tr key={c.id}>
-                  <td data-label={tr("Cliente")}><Link className="cell-title" to={`/clientes/${c.id}`}>{c.name}</Link><small>{c.industry || 'Industria sin especificar'}</small></td>
-                  <td data-label={tr("Contacto")}>{c.email || 'Sin correo'}</td>
-                  <td data-label="Proyectos" className="num">{projects.filter(p => p.client_id === c.id).length}</td>
+                  <td data-label={tr("Cliente")}><Link className="cell-title" to={`/clientes/${c.id}`}>{c.name}</Link><small>{c.industry || tr('Industria sin especificar')}</small></td>
+                  <td data-label={tr("Contacto")}>{c.email || tr('Sin correo')}</td>
+                  <td data-label={tr('Proyectos')} className="num">{projects.filter(p => p.client_id === c.id).length}</td>
                   <td data-label={tr("Diagnósticos")} className="num">{diagnoses.filter(d => d.client_id === c.id).length}</td>
                 </tr>
               ))}</tbody>
@@ -117,7 +117,7 @@ export function ClientDetail() {
   return (
     <>
       <PageHeader title={client.name} description={[client.industry, client.email].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
-        back={<Link className="link back" to="/clientes"><ArrowLeft size={16} aria-hidden />Clientes</Link>}
+        back={<Link className="link back" to="/clientes"><ArrowLeft size={16} aria-hidden />{tr('Clientes')}</Link>}
         actions={<>
           <Button variant="tertiary" icon={Trash2} onClick={async () => { if (await removeClient(client)) navigate('/clientes'); }}>{tr('Eliminar')}</Button>
           <Button icon={Pencil} onClick={() => setDialog('edit')}>{tr('Editar')}</Button>
@@ -134,7 +134,7 @@ export function ClientDetail() {
             <span><b>{d.company_name}</b><small>{formatDate(d.created_at, language === 'en' ? 'en-US' : 'es-AR')}</small></span>
             <Badge tone={diagnosisStatus(d.status).tone}>{diagnosisStatus(d.status).label}</Badge>
           </Link></li>
-        ))}</ul> : <p className="panel-note">Todavía no hay diagnósticos vinculados. Se asocian desde cada diagnóstico.</p>}
+        ))}</ul> : <p className="panel-note">{tr('Todavía no hay diagnósticos vinculados. Se asocian desde cada diagnóstico.')}</p>}
       </Panel>
       {dialog === 'edit' && <ClientForm client={client} onClose={() => setDialog('')} />}
       {dialog === 'project' && <ProjectForm clientId={client.id} onClose={() => setDialog('')} />}
