@@ -29,7 +29,7 @@ export default function DiagnosisDetail() {
 }
 
 function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
-  const { tr, language } = useI18n();
+  const { tr } = useI18n();
   const { user, reload } = useWorkspace();
   const { success, failure, confirm } = useFeedback();
   const [editing, setEditing] = useState(false);
