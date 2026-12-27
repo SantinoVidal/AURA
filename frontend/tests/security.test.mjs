@@ -257,3 +257,47 @@ test("data analysis: rechaza métodos distintos de POST", async () => {
   assert.equal(response.statusCode, 405);
   restoreEnvironment();
 });
+
+test("translation: aplica el límite de tamaño en bytes UTF-8", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => jsonResponse(200, { id: "user-test-id" });
+  try {
+    const body = JSON.stringify({
+      company_name: "Empresa",
+      industry: "Comercio",
+      challenge: "á".repeat(7000),
+      desired_outcome: "Comprender las causas y definir acciones."
+    });
+    const response = await translationHandler({
+      httpMethod: "POST",
+      headers: { authorization: "Bearer test-user-token" },
+      body
+    });
+    assert.equal(response.statusCode, 413);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
+
+test("translation: falla cerrado ante una respuesta malformada del límite por IP", async () => {
+  configureEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return jsonResponse(200, { id: "user-test-id" });
+    if (String(url).endsWith("/rpc/consume_data_analysis_rate_limit")) {
+      return jsonResponse(200, [{ allowed: true, remaining: 8, reset_at: new Date(Date.now()+600000).toISOString() }]);
+    }
+    if (String(url).endsWith("/rpc/consume_ip_rate_limit")) return jsonResponse(200, [{ allowed: "yes" }]);
+    throw new Error("Gemini must not be called");
+  };
+  try {
+    const req = request({
+      company_name: "Empresa de prueba",
+      industry: "Comercio",
+      challenge: "Las ventas han disminuido durante los últimos meses.",
+      desired_outcome: "Comprender las causas y definir acciones."
+    });
+    req.headers["x-nf-client-connection-ip"] = "203.0.113.11";
+    const response = await translationHandler(req);
+    assert.equal(response.statusCode, 503);
+  } finally { globalThis.fetch = originalFetch; restoreEnvironment(); }
+});
