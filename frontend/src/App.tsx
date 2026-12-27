@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from 'react';
 import {
   Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
@@ -849,9 +850,16 @@ export default function App() {
       setProjectForm({ ...emptyProject });
       await loadClientsAndProjects();
 
-    } catch (e) {
-      setError('No se pudo guardar el proyecto: ' +
-        (e instanceof Error ? e.message : 'Error inesperado'));
+    } catch (e: any) {
+      console.error('Error al guardar proyecto:', e);
+      const errorMessage =
+        e?.message ||
+        e?.details ||
+        e?.hint ||
+        (typeof e === 'string' ? e : JSON.stringify(e)) ||
+        String(e);
+
+      setError('No se pudo guardar el proyecto: ' + errorMessage);
     } finally {
       setSavingProject(false);
     }
