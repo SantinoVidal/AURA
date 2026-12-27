@@ -10,7 +10,7 @@ import { useI18n } from '../../i18n';
 
 export default function NewDiagnosis() {
   const { user, reload } = useWorkspace();
-  const { language } = useI18n();
+  const { language, tr } = useI18n();
   const { success, failure } = useFeedback();
   const navigate = useNavigate();
   const [form, setForm] = useState({ company_name: '', industry: '', challenge: '', desired_outcome: '' });
@@ -48,19 +48,19 @@ export default function NewDiagnosis() {
               <TextInput label={language === 'en' ? 'Company or project' : 'Empresa o proyecto'} required {...bind('company_name')} />
               <TextInput label={language === 'en' ? 'Industry or sector' : 'Industria o sector'} required {...bind('industry')} />
             </div>
-            <TextArea label={language === 'en' ? 'What problem are you facing?' : '¿Qué problema enfrenta?'} required hint="Al menos 20 caracteres." {...bind('challenge')} />
-            <TextArea label={language === 'en' ? 'What outcome are you looking for?' : '¿Qué resultado busca?'} required rows={3} hint="Al menos 10 caracteres." {...bind('desired_outcome')} />
+            <TextArea label={language === 'en' ? 'What problem are you facing?' : '¿Qué problema enfrenta?'} required hint={tr("Al menos 20 caracteres.")} {...bind('challenge')} />
+            <TextArea label={language === 'en' ? 'What outcome are you looking for?' : '¿Qué resultado busca?'} required rows={3} hint={tr("Al menos 10 caracteres.")} {...bind('desired_outcome')} />
             {error && <ErrorState message={error} />}
-            {loading && <div><p role="status">AURA está analizando el desafío.</p><Skeleton rows={3} /></div>}
+            {loading && <div><p role="status">{tr('AURA está analizando el desafío.')}</p><Skeleton rows={3} /></div>}
             <Button type="submit" variant="primary" icon={ArrowRight} disabled={!ready} loading={loading}>{language === 'en' ? 'Generate diagnosis' : 'Generar diagnóstico'}</Button>
           </form>
         </Panel>
         <Panel title="Qué vas a recibir">
           <ol className="steps">
-            <li><b>Problema estructurado</b><span>Comprensión del negocio y objetivos.</span></li>
-            <li><b>Preguntas y datos</b><span>Qué analizar y con qué información.</span></li>
-            <li><b>Propuesta por etapas</b><span>Actividades, entregables y criterios de validación.</span></li>
-            <li><b>Revisión humana</b><span>Editás, pedís correcciones o aprobás.</span></li>
+            <li><b>{tr('Problema estructurado')}</b><span>{tr('Comprensión del negocio y objetivos.')}</span></li>
+            <li><b>{tr('Preguntas y datos')}</b><span>{tr('Qué analizar y con qué información.')}</span></li>
+            <li><b>{tr('Propuesta por etapas')}</b><span>{tr('Actividades, entregables y criterios de validación.')}</span></li>
+            <li><b>{tr('Revisión humana')}</b><span>{tr('Editás, pedís correcciones o aprobás.')}</span></li>
           </ol>
         </Panel>
       </div>
