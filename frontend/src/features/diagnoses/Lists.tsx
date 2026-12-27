@@ -21,9 +21,9 @@ function DiagnosisTable({ items, dateLabel, date }: { items: Diagnosis[]; dateLa
                 <Link className="cell-title" to={`/diagnosticos/${item.id}`}>{item.company_name}</Link>
                 <small>{item.industry || 'Industria sin especificar'}</small>
               </td>
-              <td data-label={tr("Cliente")}>{clientName(item.client_id)}</td>
-              <td data-label={tr("Proyecto")}>{projectName(item.project_id)}</td>
-              <td data-label={tr("Estado")}><Badge tone={status.tone}>{status.label}</Badge></td>
+              <td data-label={tr("Cliente")}>{tr(clientName(item.client_id))}</td>
+              <td data-label={tr("Proyecto")}>{tr(projectName(item.project_id))}</td>
+              <td data-label={tr("Estado")}><Badge tone={status.tone}>{tr(status.label)}</Badge></td>
               <td data-label={dateLabel} className="num">{formatDate(date(item), language === 'en' ? 'en-US' : 'es-AR')}</td>
             </tr>
           );
@@ -73,7 +73,7 @@ export function DiagnosisHistory() {
 }
 
 export function ApprovedPortfolio() {
-  const { tr } = useI18n();
+  const { tr, language } = useI18n();
   const { diagnoses, loading } = useWorkspace();
   const [query, setQuery] = useState('');
   const approved = diagnoses.filter(d => d.status === 'approved');
@@ -81,7 +81,7 @@ export function ApprovedPortfolio() {
 
   return (
     <>
-      <PageHeader title="Cartera de aprobados" description={`${approved.length} diagnósticos validados por el consultor.`} />
+      <PageHeader title={tr("Cartera de aprobados")} description={language === "en" ? `${approved.length} ${approved.length === 1 ? "diagnosis" : "diagnoses"} validated by the consultant.` : `${approved.length} ${approved.length === 1 ? "diagnóstico validado" : "diagnósticos validados"} por el consultor.`} />
       <div className="filters">
         <TextInput label="Buscar" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Empresa, industria o problema" />
       </div>
