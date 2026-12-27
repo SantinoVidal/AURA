@@ -39,7 +39,7 @@ export function Quality({ summary }: { summary: Summary }) {
       <Panel title={language === "en" ? "Completeness by column" : "Completitud por columna"} description={`${language === "en" ? "Overall completeness" : "Completitud general"}: ${cells ? formatNumber(100 * (1 - missingTotal / cells)) : 0}%`}>
         {profiles.map(p => (
           <Meter key={p.name} label={p.name} value={rowCount - p.missing} max={rowCount}
-            detail={`${formatNumber(rowCount ? 100 * (rowCount - p.missing) / rowCount : 0)}% · ${p.missing} {language === 'en' ? 'missing' : 'faltantes'}`} />
+            detail={`${formatNumber(rowCount ? 100 * (rowCount - p.missing) / rowCount : 0)}% · ${p.missing} ${language === 'en' ? 'missing' : 'faltantes'}`} />
         ))}
       </Panel>
       <Panel title={language === "en" ? "Findings and automatic validation" : "Hallazgos y validación automática"}
