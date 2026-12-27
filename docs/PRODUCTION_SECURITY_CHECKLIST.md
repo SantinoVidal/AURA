@@ -3,9 +3,10 @@
 ## Netlify
 1. Mantener `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables públicas de configuración. La anon key no es un secreto; nunca usar la service-role key en variables `VITE_*`.
 2. Mantener `GEMINI_API_KEY` como variable exclusivamente server-side, sin prefijo `VITE_`.
-3. Crear `IP_RATE_LIMIT_SECRET` con un secreto aleatorio largo (32 bytes o más). Guardarlo en el administrador de variables de Netlify, no en Git ni en el frontend.
-4. No configurar `VITE_API_URL` para producción si la API de traducción usa la redirección relativa definida en `netlify.toml`.
-5. Verificar en Deploy Preview que CSP, OAuth de Google, Supabase Auth, cargas de archivos y funciones sigan funcionando. La CSP debe ajustarse explícitamente si se agrega un proveedor externo legítimo.
+3. Configurar `SUPABASE_SERVICE_ROLE_KEY` en Netlify como secreto exclusivamente server-side. Nunca usarlo en `VITE_*`, el frontend ni Git. La función de límite por IP solo acepta llamadas con este rol.
+4. Crear `IP_RATE_LIMIT_SECRET` con un secreto aleatorio largo (32 bytes o más). Guardarlo en el administrador de variables de Netlify, no en Git ni en el frontend.
+5. No configurar `VITE_API_URL` para producción si la API de traducción usa la redirección relativa definida en `netlify.toml`.
+6. Verificar en Deploy Preview que CSP, OAuth de Google, Supabase Auth, cargas de archivos y funciones sigan funcionando. La CSP debe ajustarse explícitamente si se agrega un proveedor externo legítimo.
 
 ## Supabase — obligatorio antes de publicar
 1. Ejecutar `supabase/migrations/202612270001_ip_rate_limit.sql` una sola vez.
