@@ -12,6 +12,7 @@ import DiagnosisDetail from './features/diagnoses/DiagnosisDetail';
 import { ClientDetail, Clients, Projects } from './features/clients/Portfolio';
 import Account from './features/account/Account';
 import { Skeleton } from './ui';
+import Brand from './ui/Brand';
 
 const DataAnalysis = lazy(() => import('./features/analysis/DataAnalysis'));
 
@@ -35,7 +36,7 @@ export default function App() {
   }, []);
 
   if (loading) {
-    return <main className="boot"><span className="brand-mark">A</span><Skeleton rows={3} /></main>;
+    return <main className="boot"><Brand size="large" tone="light" className="boot-brand" /><Skeleton rows={3} /></main>;
   }
   // El enlace de recuperación vuelve a una pantalla pública, fuera del shell autenticado.
   if (recovering || window.location.pathname === '/reset-password') return <Login recovery />;
