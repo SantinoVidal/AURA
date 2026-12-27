@@ -7,6 +7,9 @@ const MAX_BODY_SIZE = 100000;
 const MAX_DATASET_ROWS = 500;
 const MAX_SERIALIZED_SIZE = 80000;
 
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const RATE_LIMIT_WINDOW_SECONDS = 600;
+
 const systemInstruction = `
 Sos AURA, un analista senior de datos y Business Intelligence.
 
@@ -60,14 +63,14 @@ Devolvé exclusivamente un JSON con esta estructura:
 `;
 
 export const handler = async (event) => {
-  // Solo se permiten solicitudes POST.
+  // 1. Solo permitir solicitudes POST.
   if (event.httpMethod !== "POST") {
     return jsonResponse(405, {
       error: "Método no permitido."
     });
   }
 
-  // Configuración de Supabase.
+  // 2. Configuración de Supabase y Gemini.
   const supabaseUrl = (
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
@@ -92,7 +95,7 @@ export const handler = async (event) => {
     });
   }
 
-  // 1. Verificar que exista un token Bearer.
+  // 3. Obtener el token de autenticación.
   const authorization =
     event.headers?.authorization ||
     event.headers?.Authorization ||
@@ -108,7 +111,7 @@ export const handler = async (event) => {
 
   const accessToken = tokenMatch[1];
 
-  // 2. Validar el token directamente contra Supabase Auth.
+  // 4. Validar el token contra Supabase Auth.
   let authenticatedUser;
 
   try {
@@ -117,8 +120,8 @@ export const handler = async (event) => {
       {
         method: "GET",
         headers: {
-          "apikey": supabaseAnonKey,
-          "Authorization": `Bearer ${accessToken}`,
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json"
         },
         signal: AbortSignal.timeout(10000)
@@ -149,7 +152,7 @@ export const handler = async (event) => {
     });
   }
 
-  // 3. Validar el tamaño y formato de la solicitud.
+  // 5. Validar el cuerpo de la solicitud.
   let payload;
 
   try {
@@ -180,7 +183,7 @@ export const handler = async (event) => {
     });
   }
 
-  // 4. Aceptar el formato actual y el formato anterior.
+  // 6. Validar el conjunto de datos.
   const dataset = payload.dataset ?? payload.sample;
 
   const metadata = payload.metadata || {
@@ -206,7 +209,7 @@ export const handler = async (event) => {
     });
   }
 
-  // 5. Preparar los datos para Gemini.
+  // 7. Preparar los datos para Gemini.
   const serialized = JSON.stringify({
     metadata: {
       file_name: clean(metadata?.file_name).slice(0, 200),
@@ -225,7 +228,83 @@ export const handler = async (event) => {
     });
   }
 
-  // 6. Ejecutar Gemini solamente después de autenticar al usuario.
+  // 8. Aplicar límite persistente de solicitudes en Supabase.
+  // Se utiliza el token del usuario, no una clave de servicio.
+
+  let rateLimit;
+
+  try {
+    const rateLimitResponse = await fetch(
+      `${supabaseUrl}/rest/v1/rpc/consume_data_analysis_rate_limit`,
+      {
+        method: "POST",
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          p_max_requests: RATE_LIMIT_MAX_REQUESTS,
+          p_window_seconds: RATE_LIMIT_WINDOW_SECONDS
+        }),
+        signal: AbortSignal.timeout(10000)
+      }
+    );
+
+    if (!rateLimitResponse.ok) {
+      return jsonResponse(503, {
+        error: "No se pudo verificar el límite de análisis. Intentá nuevamente."
+      });
+    }
+
+    const rateLimitData = await rateLimitResponse.json();
+
+    rateLimit = Array.isArray(rateLimitData)
+      ? rateLimitData[0]
+      : rateLimitData;
+
+    if (
+      !rateLimit ||
+      typeof rateLimit.allowed !== "boolean" ||
+      typeof rateLimit.remaining !== "number" ||
+      !rateLimit.reset_at
+    ) {
+      return jsonResponse(503, {
+        error: "La respuesta del control de solicitudes no es válida."
+      });
+    }
+
+  } catch {
+    return jsonResponse(503, {
+      error: "El control de solicitudes no está disponible. Intentá nuevamente."
+    });
+  }
+
+  // 9. Si el usuario superó el límite, no ejecutar Gemini.
+  if (!rateLimit.allowed) {
+    const resetTimestamp = Date.parse(rateLimit.reset_at);
+
+    const retryAfter = Number.isFinite(resetTimestamp)
+      ? Math.max(1, Math.ceil((resetTimestamp - Date.now()) / 1000))
+      : RATE_LIMIT_WINDOW_SECONDS;
+
+    return jsonResponse(
+      429,
+      {
+        error: "Alcanzaste el límite de 10 análisis cada 10 minutos.",
+        remaining: 0,
+        retry_after_seconds: retryAfter,
+        reset_at: rateLimit.reset_at
+      },
+      {
+        "Retry-After": String(retryAfter),
+        "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
+        "X-RateLimit-Remaining": "0"
+      }
+    );
+  }
+
+  // 10. Ejecutar Gemini después de autenticar y verificar el límite.
   try {
     const response = await fetch(API_URL, {
       method: "POST",
@@ -355,15 +434,22 @@ export const handler = async (event) => {
       });
     }
 
-    return jsonResponse(200, {
-      analysis: {
-        ...result,
-        ai_provider: "Google Gemini",
-        ai_model: MODEL,
-        disclaimer:
-          "Análisis generado mediante IA sobre la muestra recibida. Las conclusiones deben validarse antes de tomar decisiones empresariales."
+    return jsonResponse(
+      200,
+      {
+        analysis: {
+          ...result,
+          ai_provider: "Google Gemini",
+          ai_model: MODEL,
+          disclaimer:
+            "Análisis generado mediante IA sobre la muestra recibida. Las conclusiones deben validarse antes de tomar decisiones empresariales."
+        }
+      },
+      {
+        "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
+        "X-RateLimit-Remaining": String(rateLimit.remaining)
       }
-    });
+    );
 
   } catch (error) {
     const timeout =
@@ -382,13 +468,14 @@ function clean(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function jsonResponse(statusCode, data) {
+function jsonResponse(statusCode, data, extraHeaders = {}) {
   return {
     statusCode,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
+      ...extraHeaders
     },
     body: JSON.stringify(data)
   };
