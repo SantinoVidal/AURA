@@ -6,7 +6,7 @@ export const handler = async (event) => {
   if(event.httpMethod==="OPTIONS") return {statusCode:204,headers:cors,body:""};
   if(event.httpMethod!=="POST") return response(405,{error:"Método no permitido."},cors);
   if(!allowedOrigin(origin)) return response(403,{error:"Origen no autorizado."});
-  const supabaseUrl=process.env.VITE_SUPABASE_URL, serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY, apiKey=process.env.VITE_SUPABASE_ANON_KEY;
+  const supabaseUrl=process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL, serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY, apiKey=process.env.SUPABASE_ANON_KEY||process.env.VITE_SUPABASE_ANON_KEY;
   if(!supabaseUrl||!serviceRoleKey||!apiKey) return response(503,{error:"El servicio de eliminación no está configurado."},cors);
   const authorization=event.headers?.authorization||event.headers?.Authorization||"", match=authorization.match(/^Bearer\s+(.+)$/i);
   if(!match) return response(401,{error:"Sesión no válida."},cors);
@@ -20,6 +20,7 @@ export const handler = async (event) => {
     if(parts.length!==3) throw new Error("invalid token");
     claims=JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"));
   } catch { return response(401,{error:"No se pudo verificar tu sesión."},cors); }
+  if(claims.sub!==user.id) return response(401,{error:"La sesión no corresponde a esta cuenta."},cors);
   const authTime=Number(claims.auth_time), now=Math.floor(Date.now()/1000);
   if(!Number.isFinite(authTime)||authTime>now+60||now-authTime>900) return response(403,{error:"Por seguridad, iniciá sesión nuevamente y repetí la solicitud dentro de los próximos 15 minutos."},cors);
   if(Buffer.byteLength(event.body||"","utf8")>2000) return response(413,{error:"La solicitud es demasiado grande."},cors);
