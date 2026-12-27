@@ -210,7 +210,7 @@ export default function DataAnalysis() {
       <PageHeader title={language === "en" ? "Data & analysis" : "Datos y análisis"} description={language === "en" ? "Upload a file, review its quality, and request an assisted analysis." : "Cargá un archivo, revisá su calidad y pedí una lectura asistida."}
         actions={loaded && view === 'Archivo actual' && <Button icon={Upload} onClick={() => fileInput.current?.click()}>{language === "en" ? "Upload another file" : "Cargar otro archivo"}</Button>} />
 
-      <Tabs label="Vista del módulo" tabs={['Archivo actual', 'Historial'] as const} value={view} onChange={setView} />
+      <Tabs label={language === 'en' ? 'Module view' : 'Vista del módulo'} tabs={['Archivo actual', 'Historial'] as const} value={view} onChange={setView} />
 
       <input ref={fileInput} type="file" accept=".csv,.txt,.xlsx,.xls" hidden
         onChange={e => { handleFile(e.target.files?.[0]); e.target.value = ''; setView('Archivo actual'); }} />
@@ -227,8 +227,8 @@ export default function DataAnalysis() {
                 <tbody>{history.map(item => (
                   <tr key={item.id}>
                     <td data-label="Análisis"><b className="cell-title">{item.name}</b><small>{item.file_name}</small></td>
-                    <td data-label="Tamaño" className="num">{item.row_count} filas, {item.column_count} columnas</td>
-                    <td data-label="Guardado" className="num">{new Date(item.created_at).toLocaleString('es-AR')}</td>
+                    <td data-label="Tamaño" className="num">{item.row_count} {language === 'en' ? 'rows' : 'filas'}, {item.column_count} {language === 'en' ? 'columns' : 'columnas'}</td>
+                    <td data-label="Guardado" className="num">{new Date(item.created_at).toLocaleString(language === 'en' ? 'en-US' : 'es-AR')}</td>
                     <td className="cell-actions">
                       <Button compact onClick={() => open(item)}>{language === "en" ? "Open" : "Abrir"}</Button>
                       <Button compact variant="tertiary" icon={Trash2} aria-label={`Eliminar ${item.name}`} onClick={() => remove(item)} />
@@ -262,7 +262,7 @@ export default function DataAnalysis() {
 
           {saved && (
             <div className="alert alert-warning">
-              <span>Análisis recuperado del historial.{partial && ` Los indicadores son del archivo completo, pero la tabla y el CSV solo tienen las ${rows.length} filas de muestra guardadas.`}</span>
+              <span>{language === "en" ? `Analysis restored from history.${partial ? ` Indicators refer to the full file, but the table and CSV contain only the ${rows.length} saved sample rows.` : ""}` : `Análisis recuperado del historial.${partial ? ` Los indicadores son del archivo completo, pero la tabla y el CSV solo tienen las ${rows.length} filas de muestra guardadas.` : ""}`}</span>
             </div>
           )}
 
@@ -274,17 +274,17 @@ export default function DataAnalysis() {
           ]} />
 
           <div className="toolbar">
-            <Tabs label="Secciones del análisis" tabs={TABS} value={tab} onChange={setTab} />
+            <Tabs label={language === 'en' ? 'Analysis sections' : 'Secciones del análisis'} tabs={TABS} value={tab} onChange={setTab} />
             <div className="row">
-              <Button compact icon={Download} disabled={!rows.length} onClick={exportCSV}>{partial ? 'CSV (muestra)' : 'CSV'}</Button>
+              <Button compact icon={Download} disabled={!rows.length} onClick={exportCSV}>{partial ? (language === 'en' ? 'CSV (sample)' : 'CSV (muestra)') : 'CSV'}</Button>
               <Button compact icon={Download} disabled={!rows.length}
-                onClick={() => downloadFile(buildReport(fileName, analysis, summary), 'informe_aura.txt', 'text/plain;charset=utf-8')}>Informe</Button>
+                onClick={() => downloadFile(buildReport(fileName, analysis, summary), 'informe_aura.txt', 'text/plain;charset=utf-8')}>{language === 'en' ? 'Report' : 'Informe'}</Button>
             </div>
           </div>
 
           {tab === 'Vista previa' && (
-            <Panel flush title={language === "en" ? "Data explorer" : "Explorador de datos"} description={`Mostrando ${Math.min(filtered.length, 200)} de ${rows.length} registros`}
-              actions={<TextInput label="Buscar en los datos" type="search" value={search} onChange={e => setSearch(e.target.value)} />}>
+            <Panel flush title={language === "en" ? "Data explorer" : "Explorador de datos"} description={language === 'en' ? `Showing ${Math.min(filtered.length, 200)} of ${rows.length} records` : `Mostrando ${Math.min(filtered.length, 200)} de ${rows.length} registros`}
+              actions={<TextInput label={language === "en" ? "Search data" : "Buscar en los datos"} type="search" value={search} onChange={e => setSearch(e.target.value)} />}>
               <div className="scroll-x data-grid" tabIndex={0} role="region" aria-label={language === "en" ? "Data table" : "Tabla de datos"}>
                 <table className="table">
                   <thead><tr><th>{language === "en" ? "Row" : "Fila"}</th>{columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
@@ -304,7 +304,7 @@ export default function DataAnalysis() {
             <Panel title={language === "en" ? "Gemini-assisted analysis" : "Análisis asistido por Gemini"}>
               <label className="consent">
                 <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
-                <span>Entiendo que, al ejecutar el análisis, se enviará a Google Gemini una muestra de hasta 100 filas y los perfiles de columnas para generar el resultado. No incluiré datos personales sensibles ni información que no tenga autorización para procesar. El archivo completo se procesa en este navegador; la muestra se guarda en mi historial únicamente si elijo guardar el análisis.</span>
+                <span>{language === 'en' ? 'I understand that running this analysis will send Google Gemini a sample of up to 100 rows and column profiles to generate the result. I will not include sensitive personal data or information I am not authorized to process. The full file is processed in this browser; the sample is saved to my history only if I choose to save the analysis.' : 'Entiendo que, al ejecutar el análisis, se enviará a Google Gemini una muestra de hasta 100 filas y los perfiles de columnas para generar el resultado. No incluiré datos personales sensibles ni información que no tenga autorización para procesar. El archivo completo se procesa en este navegador; la muestra se guarda en mi historial únicamente si elijo guardar el análisis.'}</span>
               </label>
               <Button variant="primary" icon={Sparkles} onClick={runAnalysis} disabled={!consent || !rows.length} loading={analyzing}>
                 {analyzing ? (language === 'en' ? 'Analyzing' : 'Analizando') : (language === 'en' ? 'Run analysis' : 'Ejecutar análisis')}
@@ -318,7 +318,7 @@ export default function DataAnalysis() {
             <Panel title={language === "en" ? "Save to history" : "Guardar en el historial"} description={language === "en" ? "Indicators, results, and a sample of up to 100 rows are saved." : "Se guardan los indicadores, el resultado y una muestra de hasta 100 filas."}>
               <div className="save-row">
                 <TextInput label={language === "en" ? "Analysis name" : "Nombre del análisis"} value={name} onChange={e => setName(e.target.value)} />
-                <Button icon={Save} onClick={save} loading={saving}>Guardar</Button>
+                <Button icon={Save} onClick={save} loading={saving}>{language === 'en' ? 'Save' : 'Guardar'}</Button>
               </div>
             </Panel>
           )}
