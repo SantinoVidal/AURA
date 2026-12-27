@@ -242,7 +242,7 @@ export const handler = async (event) => {
     process.env.SUPABASE_URL ||
     process.env.VITE_SUPABASE_URL ||
     ""
-  ).replace(/\\/+$/, "");
+  ).replace(/\/+$/, "");
 
   const supabaseAnonKey =
     process.env.SUPABASE_ANON_KEY ||
@@ -266,7 +266,7 @@ export const handler = async (event) => {
     event.headers?.Authorization ||
     "";
 
-  const tokenMatch = authorization.match(/^Bearer\\s+(\\S+)$/i);
+  const tokenMatch = authorization.match(/^Bearer\s+(\S+)$/i);
 
   if (!tokenMatch) {
     return jsonResponse(401, {
