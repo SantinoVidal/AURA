@@ -1,3 +1,4 @@
+import { consumeIpRateLimit } from "./security.mjs";
 
 const MODEL = "gemini-3.5-flash-lite";
 
@@ -81,11 +82,19 @@ export const handler = async (event) => {
     process.env.SUPABASE_ANON_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY;
 
+  const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
     return jsonResponse(503, {
       error: "La autenticación no está configurada en el servidor."
+    });
+  }
+
+  if (!supabaseServiceRoleKey) {
+    return jsonResponse(503, {
+      error: "El control de abuso no está configurado en el servidor."
     });
   }
 
@@ -158,7 +167,7 @@ export const handler = async (event) => {
   try {
     if (
       typeof event.body !== "string" ||
-      event.body.length > MAX_BODY_SIZE
+      Buffer.byteLength(event.body, "utf8") > MAX_BODY_SIZE
     ) {
       return jsonResponse(413, {
         error: "Los datos enviados superan el límite permitido."
@@ -228,8 +237,8 @@ export const handler = async (event) => {
     });
   }
 
-  // 8. Aplicar límite persistente de solicitudes en Supabase.
-  // Se utiliza el token del usuario, no una clave de servicio.
+  // 8. Aplicar el límite persistente desde el backend de confianza.
+  // El JWT ya fue validado; el RPC solo acepta service_role.
 
   let rateLimit;
 
@@ -239,11 +248,12 @@ export const handler = async (event) => {
       {
         method: "POST",
         headers: {
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${accessToken}`,
+          apikey: supabaseServiceRoleKey,
+          Authorization: `Bearer ${supabaseServiceRoleKey}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          p_user_id: authenticatedUser.id,
           p_max_requests: RATE_LIMIT_MAX_REQUESTS,
           p_window_seconds: RATE_LIMIT_WINDOW_SECONDS
         }),
@@ -302,6 +312,33 @@ export const handler = async (event) => {
         "X-RateLimit-Remaining": "0"
       }
     );
+  }
+
+  // Segunda capa: límite compartido por IP, además del límite por cuenta.
+  const ipLimit = await consumeIpRateLimit({
+    event,
+    supabaseUrl,
+    serviceRoleKey: supabaseServiceRoleKey,
+    apiKey,
+    maxRequests: 60,
+    windowSeconds: 600
+  });
+
+  if (!ipLimit.ok) {
+    return jsonResponse(ipLimit.statusCode, { error: ipLimit.error });
+  }
+
+  if (!ipLimit.allowed) {
+    return jsonResponse(429, {
+      error: "Se alcanzó el límite temporal de solicitudes desde esta conexión.",
+      remaining: 0,
+      retry_after_seconds: ipLimit.retryAfter,
+      reset_at: ipLimit.resetAt
+    }, {
+      "Retry-After": String(ipLimit.retryAfter),
+      "X-RateLimit-IP-Limit": "60",
+      "X-RateLimit-IP-Remaining": "0"
+    });
   }
 
   // 10. Ejecutar Gemini después de autenticar y verificar el límite.
@@ -370,9 +407,7 @@ export const handler = async (event) => {
       }
 
       return jsonResponse(502, {
-        error:
-          data?.error?.message ||
-          "No se pudo completar el análisis con Gemini."
+        error: "No se pudo completar el análisis con Gemini."
       });
     }
 
@@ -447,7 +482,9 @@ export const handler = async (event) => {
       },
       {
         "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
-        "X-RateLimit-Remaining": String(rateLimit.remaining)
+        "X-RateLimit-Remaining": String(rateLimit.remaining),
+        "X-RateLimit-IP-Limit": "60",
+        "X-RateLimit-IP-Remaining": String(ipLimit.remaining)
       }
     );
 
@@ -475,6 +512,10 @@ function jsonResponse(statusCode, data, extraHeaders = {}) {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Resource-Policy": "same-site",
       ...extraHeaders
     },
     body: JSON.stringify(data)

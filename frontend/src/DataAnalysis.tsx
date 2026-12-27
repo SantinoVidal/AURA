@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import type * as XLSXTypes from 'xlsx';
 import {
   Activity, AlertCircle, CheckCircle2, Database, Download,
   FileSpreadsheet, History, RefreshCw, Save, Search, Sparkles,
@@ -163,12 +163,12 @@ function parseCSV(text: string): DataRow[] {
   });
 }
 
-function parseWorksheet(sheet: XLSX.WorkSheet): DataRow[] {
+function parseWorksheet(sheet: XLSXTypes.WorkSheet, xlsx: typeof import('xlsx')): DataRow[] {
   if (!sheet['!ref']) return [];
 
-  const range = XLSX.utils.decode_range(sheet['!ref']);
+  const range = xlsx.utils.decode_range(sheet['!ref']);
 
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+  const matrix = xlsx.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     defval: '',
     blankrows: true,
@@ -330,11 +330,12 @@ export default function DataAnalysis({ user }: Props) {
   const [fileType, setFileType] = useState('');
   const [sheets, setSheets] = useState<string[]>([]);
   const [selectedSheet, setSelectedSheet] = useState('');
-  const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
+  const [workbook, setWorkbook] = useState<XLSXTypes.WorkBook | null>(null);
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('Vista previa');
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
+  const [aiDataConsent, setAiDataConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -543,6 +544,7 @@ export default function DataAnalysis({ user }: Props) {
     setError('');
     setMessage('');
     setAnalysis(null);
+    setAiDataConsent(false);
     setSearch('');
     setWorkbook(null);
     setSheets([]);
@@ -576,6 +578,7 @@ export default function DataAnalysis({ user }: Props) {
         setAnalysisName(file.name.replace(/\.[^/.]+$/, ''));
         setActiveTab('Vista previa');
       } else if (extension === 'xlsx' || extension === 'xls') {
+        const XLSX = await import('xlsx');
         const buffer = await file.arrayBuffer();
         const parsedWorkbook = XLSX.read(buffer, { type: 'array' });
         const sheetNames = parsedWorkbook.SheetNames;
@@ -591,7 +594,7 @@ export default function DataAnalysis({ user }: Props) {
         setSelectedSheet(sheetNames[0]);
 
         const sheet = parsedWorkbook.Sheets[sheetNames[0]];
-        const parsed = parseWorksheet(sheet);
+        const parsed = parseWorksheet(sheet, XLSX);
 
         if (!parsed.length) {
           setError('La hoja seleccionada no contiene datos.');
@@ -614,21 +617,28 @@ export default function DataAnalysis({ user }: Props) {
     }
   }
 
-  function changeSheet(name: string) {
+  async function changeSheet(name: string) {
     if (!workbook) return;
 
+    const XLSX = await import('xlsx');
     const sheet = workbook.Sheets[name];
-    const parsed = parseWorksheet(sheet);
+    const parsed = parseWorksheet(sheet, XLSX);
 
     setSelectedSheet(name);
     setRows(parsed);
     setAnalysis(null);
+    setAiDataConsent(false);
     setSearch('');
     setMessage('');
     setError('');
   }
 
   async function runAnalysis() {
+    if (!aiDataConsent) {
+      setError('Confirmá que autorizás el envío de la muestra a Google Gemini antes de ejecutar el análisis.');
+      return;
+    }
+
     if (!rows.length) {
       setError('Primero tenés que cargar un archivo con datos.');
       return;
@@ -1029,6 +1039,7 @@ export default function DataAnalysis({ user }: Props) {
                 setFileName('');
                 setFileType('');
                 setAnalysis(null);
+                setAiDataConsent(false);
                 setWorkbook(null);
                 setSheets([]);
                 setSelectedSheet('');
@@ -1341,6 +1352,20 @@ export default function DataAnalysis({ user }: Props) {
 
           {activeTab === 'Análisis IA' && (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 md:p-6">
+              <div className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+                <label className="flex items-start gap-3 text-sm text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={aiDataConsent}
+                    onChange={event => setAiDataConsent(event.target.checked)}
+                    className="mt-1 accent-violet-500"
+                  />
+                  <span>
+                    Entiendo que, al ejecutar el análisis, se enviará a Google Gemini una muestra de hasta 100 filas y los perfiles de columnas para generar el resultado. No incluiré datos personales sensibles ni información que no tenga autorización para procesar. El archivo completo se procesa en este navegador; la muestra se guarda en mi historial únicamente si elijo guardar el análisis.
+                  </span>
+                </label>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div className="flex items-center gap-3">
                   <div className="rounded-xl bg-violet-500/15 p-3 text-violet-400">
@@ -1357,7 +1382,7 @@ export default function DataAnalysis({ user }: Props) {
 
                 <button
                   onClick={runAnalysis}
-                  disabled={loadingAnalysis}
+                  disabled={loadingAnalysis || !aiDataConsent}
                   className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold hover:bg-violet-500 disabled:opacity-50"
                 >
                   {loadingAnalysis

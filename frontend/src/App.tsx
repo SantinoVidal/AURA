@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import {
   Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
   Database, Layers3, Lightbulb, MessageSquareText, ShieldCheck,
@@ -8,7 +8,8 @@ import {
   Users, FolderKanban, Plus, Trash2
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
-import DataAnalysis from './DataAnalysis';
+import PrivacySettings from './PrivacySettings';
+const DataAnalysis = lazy(() => import('./DataAnalysis'));
 
 const PROJECT_STATUSES = [
   { value: 'active', label: 'Activo' },
@@ -228,9 +229,25 @@ export default function App() {
     setShowVersions(false);
 
     try {
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError) {
+        throw new Error('No se pudo verificar tu sesión.');
+      }
+
+      const accessToken = sessionData.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error('Tu sesión expiró. Volvé a iniciar sesión.');
+      }
+
       const response = await fetch(API + '/api/v1/translation', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`
+        },
         body: JSON.stringify({
           company_name: company,
           industry,
@@ -1023,7 +1040,8 @@ export default function App() {
     ['Historial', History],
     ['Cartera de aprobados', Archive],
     ['Datos y análisis', Database],
-    ['Clientes y proyectos', BriefcaseBusiness]
+    ['Clientes y proyectos', BriefcaseBusiness],
+    ['Privacidad y cuenta', ShieldCheck]
   ] as const;
 
   const approved = diagnoses.filter(d => d.status === 'approved');
@@ -1672,8 +1690,18 @@ export default function App() {
             </>
           )}
 
+          {page === 'Privacidad y cuenta' && (
+            <PrivacySettings user={user} onAccountDeleted={async () => {
+              await supabase.auth.signOut({ scope: 'local' });
+              setUser(null);
+              setPage('Inicio');
+            }} />
+          )}
+
           {page === 'Datos y análisis' && (
-            <DataAnalysis user={user} />
+            <Suspense fallback={<div role="status" aria-live="polite" style={{ padding: 24 }}>Cargando el módulo de análisis...</div>}>
+              <DataAnalysis user={user} />
+            </Suspense>
           )}
 
           <footer>
