@@ -1,17 +1,21 @@
 :root {
-  /* Identidad AURA */
+  /* AURA · identidad cromática aprobada */
   --navy: #0B132B;
-  --petrol: #1C2541;
-  --teal-dark: #3A506B;
+  --petrol: #161E3E;
+  --blue-structural: #415894;
+  --blue-accent: #7697E4;
+  --sky-soft: #AFD2EB;
+  /* Colores de firma del isotipo, reservados para identidad y detalles */
+  --teal-dark: #3A8C96;
   --teal: #5BC0BE;
   --aqua: #6FFFE9;
 
   /* Superficies de trabajo */
-  --canvas: #f3f6f8;
+  --canvas: #f3f6fa;
   --surface: #ffffff;
-  --surface-alt: #edf3f5;
-  --line: #dce5e9;
-  --line-strong: #aabdc5;
+  --surface-alt: #edf2f8;
+  --line: #dce4ef;
+  --line-strong: #aebed2;
   --text: #17243a;
   --muted: #64758a;
 
@@ -31,4 +35,15 @@
   --shadow-md: 0 12px 32px rgb(11 19 43 / .075);
   --shadow-lg: 0 24px 60px rgb(11 19 43 / .14);
   --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0B132B;
+  --surface: #161E3E;
+  --surface-alt: #1d2a4d;
+  --line: #2b3a61;
+  --line-strong: #415894;
+  --text: #e8eef8;
+  --muted: #a9b9d2;
 }
