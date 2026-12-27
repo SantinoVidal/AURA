@@ -29,7 +29,7 @@ export default function DiagnosisDetail() {
 }
 
 function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
-  const { tr } = useI18n();
+  const { tr, language } = useI18n();
   const { user, reload } = useWorkspace();
   const { success, failure, confirm } = useFeedback();
   const [editing, setEditing] = useState(false);
@@ -86,8 +86,8 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
     <>
       <PageHeader title={diagnosis.company_name}
         back={<Link className="link back" to="/diagnosticos"><ArrowLeft size={16} aria-hidden />{tr('Diagnósticos')}</Link>}
-        description={<><Badge tone={status.tone}>{status.label}</Badge> {diagnosis.industry} · Creado el {formatDate(diagnosis.created_at)}
-          {approved && ` · Aprobado el ${formatDate(diagnosis.approved_at)}`}</>}
+        description={<><Badge tone={status.tone}>{status.label}</Badge> {diagnosis.industry} · Creado el {formatDate(diagnosis.created_at, language === 'en' ? 'en-US' : 'es-AR')}
+          {approved && ` · Aprobado el ${formatDate(diagnosis.approved_at, language === 'en' ? 'en-US' : 'es-AR')}`}</>}
         actions={<>
           <Button variant="tertiary" icon={History} onClick={() => { setShowVersions(true); refreshVersions(); }}>{tr('Versiones')}</Button>
           <Button icon={Pencil} onClick={startEditing}>{tr('Editar')}</Button>
@@ -140,7 +140,7 @@ function Detail({ diagnosis }: { diagnosis: Diagnosis }) {
             : <ol className="timeline">{versions.map(v => (
               <li key={v.id}>
                 <b>Versión {v.version_number}: {ACTIONS[v.action] || 'Edición o restauración'}</b>
-                <small>{new Date(v.created_at).toLocaleString('es-AR')}</small>
+                <small>{new Date(v.created_at).toLocaleString(language === 'en' ? 'en-US' : 'es-AR')}</small>
                 <p className="pre">{v.notes || 'Sin observaciones.'}</p>
                 <Button compact icon={RotateCcw} disabled={!!busy} onClick={() => restoreVersion(v)}>{tr('Restaurar')}</Button>
               </li>
