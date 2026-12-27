@@ -131,7 +131,7 @@ export function ClientDetail() {
       <Panel flush title="Diagnósticos">
         {ownDiagnoses.length ? <ul className="list">{ownDiagnoses.map(d => (
           <li key={d.id}><Link className="list-row" to={`/diagnosticos/${d.id}`}>
-            <span><b>{d.company_name}</b><small>{formatDate(d.created_at)}</small></span>
+            <span><b>{d.company_name}</b><small>{formatDate(d.created_at, language === 'en' ? 'en-US' : 'es-AR')}</small></span>
             <Badge tone={diagnosisStatus(d.status).tone}>{diagnosisStatus(d.status).label}</Badge>
           </Link></li>
         ))}</ul> : <p className="panel-note">Todavía no hay diagnósticos vinculados. Se asocian desde cada diagnóstico.</p>}
