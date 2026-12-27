@@ -1,0 +1,36 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 400 15px/1.55 var(--font); }
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
+h1, h2, h3, h4 { line-height: 1.25; color: var(--navy); }
+h1 { font-size: 28px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; }
+h3 { font-size: 15px; }
+h4 { font-size: 14px; }
+small { font-size: 13px; color: var(--muted); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--teal-dark); }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.pre { white-space: pre-wrap; }
+.num { font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+
+/* AURA · acabado visual */
+body {
+  background:
+    radial-gradient(ellipse at 92% 0%, rgb(91 192 190 / .075), transparent 32rem),
+    var(--canvas);
+  letter-spacing: -.008em;
+}
+h1, h2, h3, h4 { letter-spacing: -.025em; }
+h1 { font-size: clamp(27px, 2.2vw, 34px); font-weight: 750; }
+h2 { font-size: 19px; font-weight: 720; }
+h3 { font-size: 16px; font-weight: 700; }
+::selection { background: rgb(91 192 190 / .28); color: var(--navy); }
+a { text-underline-offset: 3px; }

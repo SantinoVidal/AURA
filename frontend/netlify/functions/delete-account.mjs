@@ -21,7 +21,7 @@ export const handler = async (event) => {
     claims=JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"));
   } catch { return response(401,{error:"No se pudo verificar tu sesión."},cors); }
   if(claims.sub!==user.id) return response(401,{error:"La sesión no corresponde a esta cuenta."},cors);
-  const authTime=Number(claims.auth_time), now=Math.floor(Date.now()/1000);
+  const authTime=lastLoginTime(claims), now=Math.floor(Date.now()/1000);
   if(!Number.isFinite(authTime)||authTime>now+60||now-authTime>900) return response(403,{error:"Por seguridad, iniciá sesión nuevamente y repetí la solicitud dentro de los próximos 15 minutos."},cors);
   if(Buffer.byteLength(event.body||"","utf8")>2000) return response(413,{error:"La solicitud es demasiado grande."},cors);
   let body; try{body=JSON.parse(event.body||"{}");}catch{return response(400,{error:"Solicitud inválida."},cors);}
@@ -35,4 +35,11 @@ export const handler = async (event) => {
     return response(200,{success:true},cors);
   } catch { return response(503,{error:"El servicio de eliminación no está disponible. No se confirmó ningún cambio."},cors); }
 };
+// Los tokens de Supabase no traen auth_time: la fecha del ingreso interactivo está en amr.
+// Se ignora token_refresh para que renovar la sesión no cuente como un ingreso reciente.
+function lastLoginTime(claims){
+  if(claims.auth_time!==undefined) return Number(claims.auth_time);
+  const times=(Array.isArray(claims.amr)?claims.amr:[]).filter(a=>a&&a.method!=="token_refresh").map(a=>Number(a.timestamp)).filter(Number.isFinite);
+  return times.length?Math.max(...times):NaN;
+}
 function response(statusCode,data,extra={}){return {statusCode,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin",...extra},body:JSON.stringify(data)};}
