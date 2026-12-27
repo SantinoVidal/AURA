@@ -33,7 +33,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     success: text => push('success', tr(text)),
     failure: text => push('danger', tr(text)),
     confirm: options => new Promise(resolve => setPending({ ...options, title: tr(options.title), message: tr(options.message), confirmLabel: tr(options.confirmLabel), resolve }))
-  }), [push]);
+  }), [push, tr]);
 
   function answer(ok: boolean) {
     pending?.resolve(ok);
