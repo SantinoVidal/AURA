@@ -556,3 +556,23 @@
   min-height: 38px;
   padding-inline: 7px;
 }
+
+
+/* AURA · crédito discreto de desarrollo */
+.sidebar-credit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-3) var(--space-3) 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid rgb(255 255 255 / .10);
+  color: #a9c4d1;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.sidebar-credit strong {
+  color: #e6f0f3;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .01em;
+}
