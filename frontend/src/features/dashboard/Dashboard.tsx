@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, FileText, Plus } from 'lucide-react';
 import { useWorkspace } from '../../data/workspace';
 import { diagnosisStatus, formatDate } from '../../data/types';
-import { Badge, Button, EmptyState, Meter, PageHeader, Panel, Skeleton, Stats } from '../../ui';
+import { Badge, Button, EmptyState, Meter, Panel, Skeleton, Stats } from '../../ui';
 
 export default function Dashboard() {
   const { user, diagnoses, clients, projects, loading, clientName } = useWorkspace();
@@ -14,8 +14,18 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title={firstName ? `Hola, ${firstName}` : 'Inicio'} description="Lo que necesita tu atención y el estado de tu cartera."
-        actions={<Button variant="primary" icon={Plus} onClick={() => navigate('/diagnosticos/nuevo')}>Nuevo diagnóstico</Button>} />
+      <header className="dashboard-hero">
+        <div className="dashboard-hero-copy">
+          <span className="dashboard-eyebrow">AURA · BUSINESS INTELLIGENCE</span>
+          <h1>{firstName ? `Hola, ${firstName}` : 'Bienvenido a AURA'}</h1>
+          <p>Una visión clara de tu actividad, tus clientes y las decisiones que necesitan atención.</p>
+        </div>
+        <div className="dashboard-hero-actions">
+          <span className="dashboard-live"><span />Tu espacio de trabajo</span>
+          <Button variant="primary" icon={Plus} onClick={() => navigate('/diagnosticos/nuevo')}>Nuevo diagnóstico</Button>
+        </div>
+        <div className="dashboard-orbit" aria-hidden="true"><span>A</span></div>
+      </header>
 
       {loading ? <Skeleton rows={6} /> : <>
         <Stats items={[
