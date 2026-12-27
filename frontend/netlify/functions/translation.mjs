@@ -505,7 +505,7 @@ Construí un diagnóstico preliminar específico para este caso.
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: systemInstruction }]
+          parts: [{ text: `${systemInstruction}\n\nOUTPUT LANGUAGE REQUIREMENT: Write every human-readable value in the JSON response, including the disclaimer, entirely in ${payload.language === 'en' ? 'English' : 'Latin American Spanish'}. Keep all JSON property names and enum values exactly as specified by the schema. Do not translate identifiers or schema keys.` }]
         },
         contents: [
           {
