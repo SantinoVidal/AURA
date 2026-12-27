@@ -98,6 +98,7 @@ export default function PrivacySettings({ user, onAccountDeleted }: Props) {
             <h2 id="delete-account-title">Eliminar tu cuenta</h2>
             <p>Se eliminarán tu usuario y los datos asociados. Esta acción no se puede deshacer.</p>
             <label htmlFor="delete-confirmation">Escribí ELIMINAR para confirmar</label>
+            {error&&<div className="aura-settings-error" role="alert"><AlertTriangle size={17}/>{error}</div>}
             <input id="delete-confirmation" value={confirmationText} onChange={event=>setConfirmationText(event.target.value)} autoComplete="off" placeholder="ELIMINAR"/>
             <div className="aura-modal-actions">
               <button onClick={()=>setDeleteConfirmOpen(false)} disabled={deleting}>Cancelar</button>
