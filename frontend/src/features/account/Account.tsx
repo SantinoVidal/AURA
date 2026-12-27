@@ -73,26 +73,26 @@ export default function Account({ onAccountDeleted }: { onAccountDeleted: () => 
 
   return (
     <>
-      <PageHeader title="Privacidad y cuenta" description="Exportá una copia de tu información o administrá tu cuenta." />
-      <Panel title="Tu cuenta">
+      <PageHeader title={language === 'en' ? 'Privacy & account' : 'Privacidad y cuenta'} description={language === 'en' ? 'Export a copy of your information or manage your account.' : 'Exportá una copia de tu información o administrá tu cuenta.'} />
+      <Panel title={language === 'en' ? 'Your account' : 'Tu cuenta'}>
         <dl className="facts">
           <dt>{language === 'en' ? 'Email' : 'Correo'}</dt><dd>{user.email || (language === 'en' ? 'No email' : 'Sin correo')}</dd>
           <dt>{language === 'en' ? 'Sign-in' : 'Acceso'}</dt><dd>{language === 'en' ? 'Google via Supabase' : 'Google, mediante Supabase'}</dd>
         </dl>
       </Panel>
-      <Panel title="Exportar mis datos" description="Un archivo JSON con clientes, proyectos, diagnósticos, versiones y análisis guardados.">
-        <Button variant="primary" icon={Download} onClick={exportData} loading={exporting}>Descargar mis datos</Button>
+      <Panel title={language === 'en' ? 'Export my data' : 'Exportar mis datos'} description={language === 'en' ? 'A JSON file with clients, projects, diagnostics, versions, and saved analyses.' : 'Un archivo JSON con clientes, proyectos, diagnósticos, versiones y análisis guardados.'}>
+        <Button variant="primary" icon={Download} onClick={exportData} loading={exporting}>{language === 'en' ? 'Download my data' : 'Descargar mis datos'}</Button>
       </Panel>
-      <Panel title="Eliminar cuenta" className="danger-zone" description="La eliminación es permanente. Descargá antes lo que quieras conservar.">
-        <Button variant="danger" icon={Trash2} onClick={() => { setText(''); setError(''); setOpen(true); }}>Eliminar cuenta y datos</Button>
+      <Panel title={language === 'en' ? 'Delete account' : 'Eliminar cuenta'} className="danger-zone" description={language === 'en' ? 'Deletion is permanent. Download anything you want to keep first.' : 'La eliminación es permanente. Descargá antes lo que quieras conservar.'}>
+        <Button variant="danger" icon={Trash2} onClick={() => { setText(''); setError(''); setOpen(true); }}>{language === 'en' ? 'Delete account and data' : 'Eliminar cuenta y datos'}</Button>
       </Panel>
       {open && (
-        <Dialog title="Eliminar tu cuenta" onClose={() => setOpen(false)} busy={deleting} footer={<>
-          <Button onClick={() => setOpen(false)} disabled={deleting}>Cancelar</Button>
-          <Button variant="danger" onClick={deleteAccount} loading={deleting} disabled={text !== 'ELIMINAR'}>Eliminar definitivamente</Button>
+        <Dialog title={language === 'en' ? 'Delete your account' : 'Eliminar tu cuenta'} onClose={() => setOpen(false)} busy={deleting} footer={<>
+          <Button onClick={() => setOpen(false)} disabled={deleting}>{language === 'en' ? 'Cancel' : 'Cancelar'}</Button>
+          <Button variant="danger" onClick={deleteAccount} loading={deleting} disabled={text !== 'ELIMINAR'}>{language === 'en' ? 'Delete permanently' : 'Eliminar definitivamente'}</Button>
         </>}>
-          <p>Se eliminan tu usuario y los datos asociados. No se puede deshacer.</p>
-          <TextInput label="Escribí ELIMINAR para confirmar" autoComplete="off" value={text} onChange={e => setText(e.target.value)} />
+          <p>{language === 'en' ? 'Your user account and associated data will be deleted. This cannot be undone.' : 'Se eliminan tu usuario y los datos asociados. No se puede deshacer.'}</p>
+          <TextInput label={language === 'en' ? 'Type DELETE to confirm' : 'Escribí ELIMINAR para confirmar'} autoComplete="off" value={text} onChange={e => setText(e.target.value)} />
           {error && <ErrorState message={error} />}
         </Dialog>
       )}
