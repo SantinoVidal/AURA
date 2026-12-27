@@ -318,6 +318,7 @@ test("account deletion: rejects a session that is not recently authenticated", a
   process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
   process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+  process.env.IP_RATE_LIMIT_SECRET = "test-ip-rate-limit-secret-0123456789abcdef";
   const payload = Buffer.from(JSON.stringify({ sub: "user-test-id", auth_time: Math.floor(Date.now() / 1000) - 3600 })).toString("base64url");
   const token = "e30." + payload + ".signature";
   globalThis.fetch = async () => jsonResponse(200, { id: "user-test-id" });
@@ -374,6 +375,7 @@ async function deleteWithClaims(claims) {
   process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
   process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+  process.env.IP_RATE_LIMIT_SECRET = "test-ip-rate-limit-secret-0123456789abcdef";
   const token = "e30." + Buffer.from(JSON.stringify({ sub: "user-test-id", ...claims })).toString("base64url") + ".signature";
   globalThis.fetch = async (url) => jsonResponse(200, String(url).endsWith("/auth/v1/user")
     ? { id: "user-test-id" } : [{ allowed: true, remaining: 4, reset_at: new Date(Date.now() + 3600000).toISOString() }]);
