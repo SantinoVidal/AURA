@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 type BrandProps = {
   className?: string;
   size?: 'default' | 'large' | 'compact';
