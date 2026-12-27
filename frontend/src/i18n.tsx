@@ -295,7 +295,6 @@ Object.assign(englishText, {
   'Cuando generes un diagnóstico, aparecerá acá.':'Your diagnosis will appear here once you create it.',
   'Todavía no hay aprobados':'No approved diagnostics yet',
   'Cuando apruebes un diagnóstico, aparecerá en esta cartera.':'Approved diagnoses will appear in this portfolio.',
-  'Cuando generes un diagnóstico, aparecerá acá.':'Your diagnosis will appear here once you create it.',
   'Historial completo con estado, cliente y proyecto.':'Complete history by status, client, and project.',
   'Aprobado':'Approved',
   'Creado':'Created',
