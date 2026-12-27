@@ -1155,3 +1155,13 @@ main.aura-main { margin-left:272px;min-width:0; }
   .aura-topbar-right { gap:9px; }
   .aura-topbar-logout { width:32px;height:32px;min-height:32px!important; }
 }
+
+
+.aura-approved-card {
+  border-top:3px solid #09a7ad!important;
+}
+.aura-approved-card .status {
+  border-color:#cce9e4!important;background:#eff9f6!important;color:#28765f!important;
+}
+.aura-approved-card>button { margin-top:8px; }
+.aura-result-section-icon { color:#0c7288;flex:0 0 auto; }
