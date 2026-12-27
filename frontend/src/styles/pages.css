@@ -333,3 +333,50 @@
   .dashboard-orbit { top: 5px; right: -68px; width: 160px; transform: none; opacity: .42; }
   .dashboard-orbit span { width: 58px; height: 58px; border-radius: 18px; font-size: 26px; }
 }
+
+
+/* Identidad AURA · isotipo refinado y wordmark responsive */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #fff;
+  padding-inline: 12px;
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+.brand--light { color: var(--navy); }
+.brand--inverse { color: #fff; }
+.brand-symbol {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+.brand-wordmark {
+  display: inline-block;
+  color: currentColor;
+  font-family: var(--font);
+  font-size: 19px;
+  font-weight: 760;
+  letter-spacing: .15em;
+  line-height: 1;
+  transform: translateY(1px);
+}
+.brand--large { gap: 14px; padding: 0; }
+.brand--large .brand-symbol { width: 52px; height: 52px; }
+.brand--large .brand-wordmark { font-size: 25px; letter-spacing: .16em; }
+.brand--compact { gap: 9px; padding-inline: 8px; }
+.brand--compact .brand-symbol { width: 34px; height: 34px; }
+.brand--compact .brand-wordmark { font-size: 17px; letter-spacing: .13em; }
+.sidebar > .brand { padding-inline: 12px; }
+.login-story > .brand { padding: 0; }
+@media (max-width: 860px) {
+  .topbar .brand { gap: 9px; padding-inline: 8px; }
+  .topbar .brand-symbol { width: 34px; height: 34px; }
+  .topbar .brand-wordmark { font-size: 17px; }
+}
