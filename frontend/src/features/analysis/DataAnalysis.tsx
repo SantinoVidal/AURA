@@ -223,7 +223,7 @@ export default function DataAnalysis() {
             : !history ? <Skeleton />
             : !history.length ? <EmptyState icon={History} title={language === "en" ? "No saved analyses yet" : "Todavía no guardaste análisis"} text={language === "en" ? "Saved analyses will appear here." : "Cuando guardes uno, aparecerá acá."} />
             : <table className="table table-stack">
-                <thead><tr><th>{language === "en" ? "Analysis" : "Análisis"}</th><th>{language === "en" ? "Size" : "Tamaño"}</th><th>{language === "en" ? "Saved" : "Guardado"}</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+                <thead><tr><th>{language === "en" ? "Analysis" : "Análisis"}</th><th>{language === "en" ? "Size" : "Tamaño"}</th><th>{language === "en" ? "Saved" : "Guardado"}</th><th><span className="sr-only">{language === "en" ? "Actions" : "Acciones"}</span></th></tr></thead>
                 <tbody>{history.map(item => (
                   <tr key={item.id}>
                     <td data-label="Análisis"><b className="cell-title">{item.name}</b><small>{item.file_name}</small></td>
@@ -231,7 +231,7 @@ export default function DataAnalysis() {
                     <td data-label="Guardado" className="num">{new Date(item.created_at).toLocaleString(language === 'en' ? 'en-US' : 'es-AR')}</td>
                     <td className="cell-actions">
                       <Button compact onClick={() => open(item)}>{language === "en" ? "Open" : "Abrir"}</Button>
-                      <Button compact variant="tertiary" icon={Trash2} aria-label={`Eliminar ${item.name}`} onClick={() => remove(item)} />
+                      <Button compact variant="tertiary" icon={Trash2} aria-label={`${language === "en" ? "Delete" : "Eliminar"} ${item.name}`} onClick={() => remove(item)} />
                     </td>
                   </tr>
                 ))}</tbody>
