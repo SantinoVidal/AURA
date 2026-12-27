@@ -433,8 +433,7 @@ export const handler = async (event) => {
   const ipLimit = await consumeIpRateLimit({
     event,
     supabaseUrl,
-    supabaseAnonKey,
-    accessToken,
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
     apiKey,
     maxRequests: 60,
     windowSeconds: 600
