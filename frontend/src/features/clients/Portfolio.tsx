@@ -7,6 +7,7 @@ import { diagnosisStatus, errorText, formatDate, projectStatusLabel, PROJECT_STA
 import { useFeedback } from '../../ui/feedback';
 import { Badge, Button, EmptyState, PageHeader, Panel, Select, Skeleton, Tone, TextInput } from '../../ui';
 import { ClientForm, ProjectForm } from './forms';
+import { useI18n } from '../../i18n';
 
 const PROJECT_TONE: Record<string, Tone> = { active: 'info', completed: 'success', archived: 'neutral' };
 
@@ -39,20 +40,21 @@ function useRemove() {
 }
 
 function ProjectTable({ items, showClient }: { items: Project[]; showClient?: boolean }) {
+  const { tr } = useI18n();
   const { diagnoses, clientName } = useWorkspace();
   const { removeProject } = useRemove();
   const [editing, setEditing] = useState<Project | null>(null);
   return (
     <>
       <table className="table table-stack">
-        <thead><tr><th>Proyecto</th>{showClient && <th>Cliente</th>}<th>Estado</th><th>Diagnósticos</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+        <thead><tr><th>{tr('Proyecto')}</th>{showClient && <th>{tr('Cliente')}</th>}<th>{tr('Estado')}</th><th>{tr('Diagnósticos')}</th><th><span className="sr-only">{tr('Acciones')}</span></th></tr></thead>
         <tbody>
           {items.map(p => (
             <tr key={p.id}>
-              <td data-label="Proyecto"><b className="cell-title">{p.name}</b>{p.description && <small className="clamp">{p.description}</small>}</td>
-              {showClient && <td data-label="Cliente">{p.client_id ? <Link className="link" to={`/clientes/${p.client_id}`}>{clientName(p.client_id)}</Link> : 'Sin cliente'}</td>}
-              <td data-label="Estado"><Badge tone={PROJECT_TONE[p.status]}>{projectStatusLabel(p.status)}</Badge></td>
-              <td data-label="Diagnósticos" className="num">{diagnoses.filter(d => d.project_id === p.id).length}</td>
+              <td data-label={tr("Proyecto")}><b className="cell-title">{p.name}</b>{p.description && <small className="clamp">{p.description}</small>}</td>
+              {showClient && <td data-label={tr("Cliente")}>{p.client_id ? <Link className="link" to={`/clientes/${p.client_id}`}>{clientName(p.client_id)}</Link> : 'Sin cliente'}</td>}
+              <td data-label={tr("Estado")}><Badge tone={PROJECT_TONE[p.status]}>{projectStatusLabel(p.status)}</Badge></td>
+              <td data-label={tr("Diagnósticos")} className="num">{diagnoses.filter(d => d.project_id === p.id).length}</td>
               <td className="cell-actions">
                 <Button variant="tertiary" compact icon={Pencil} aria-label={`Editar ${p.name}`} onClick={() => setEditing(p)} />
                 <Button variant="tertiary" compact icon={Trash2} aria-label={`Eliminar ${p.name}`} onClick={() => removeProject(p)} />
@@ -67,6 +69,7 @@ function ProjectTable({ items, showClient }: { items: Project[]; showClient?: bo
 }
 
 export function Clients() {
+  const { tr } = useI18n();
   const { clients, projects, diagnoses, loading } = useWorkspace();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
@@ -81,13 +84,13 @@ export function Clients() {
           ? <EmptyState icon={Users} title={clients.length ? 'Sin resultados' : 'Todavía no hay clientes'}
               text={clients.length ? 'Probá con otra búsqueda.' : 'Registrá tu primer cliente para organizar la cartera.'} />
           : <table className="table table-stack">
-              <thead><tr><th>Cliente</th><th>Contacto</th><th>Proyectos</th><th>Diagnósticos</th></tr></thead>
+              <thead><tr><th>{tr('Cliente')}</th><th>{tr('Contacto')}</th><th>Proyectos</th><th>{tr('Diagnósticos')}</th></tr></thead>
               <tbody>{items.map(c => (
                 <tr key={c.id}>
-                  <td data-label="Cliente"><Link className="cell-title" to={`/clientes/${c.id}`}>{c.name}</Link><small>{c.industry || 'Industria sin especificar'}</small></td>
-                  <td data-label="Contacto">{c.email || 'Sin correo'}</td>
+                  <td data-label={tr("Cliente")}><Link className="cell-title" to={`/clientes/${c.id}`}>{c.name}</Link><small>{c.industry || 'Industria sin especificar'}</small></td>
+                  <td data-label={tr("Contacto")}>{c.email || 'Sin correo'}</td>
                   <td data-label="Proyectos" className="num">{projects.filter(p => p.client_id === c.id).length}</td>
-                  <td data-label="Diagnósticos" className="num">{diagnoses.filter(d => d.client_id === c.id).length}</td>
+                  <td data-label={tr("Diagnósticos")} className="num">{diagnoses.filter(d => d.client_id === c.id).length}</td>
                 </tr>
               ))}</tbody>
             </table>}
@@ -98,6 +101,7 @@ export function Clients() {
 }
 
 export function ClientDetail() {
+  const { tr } = useI18n();
   const { id } = useParams();
   const { clients, projects, diagnoses, loading } = useWorkspace();
   const { removeClient } = useRemove();
@@ -115,8 +119,8 @@ export function ClientDetail() {
       <PageHeader title={client.name} description={[client.industry, client.email].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
         back={<Link className="link back" to="/clientes"><ArrowLeft size={16} aria-hidden />Clientes</Link>}
         actions={<>
-          <Button variant="tertiary" icon={Trash2} onClick={async () => { if (await removeClient(client)) navigate('/clientes'); }}>Eliminar</Button>
-          <Button icon={Pencil} onClick={() => setDialog('edit')}>Editar</Button>
+          <Button variant="tertiary" icon={Trash2} onClick={async () => { if (await removeClient(client)) navigate('/clientes'); }}>{tr('Eliminar')}</Button>
+          <Button icon={Pencil} onClick={() => setDialog('edit')}>{tr('Editar')}</Button>
           <Button variant="primary" icon={Plus} onClick={() => setDialog('project')}>Nuevo proyecto</Button>
         </>} />
       {client.notes && <Panel title="Notas"><p className="pre">{client.notes}</p></Panel>}
@@ -139,6 +143,7 @@ export function ClientDetail() {
 }
 
 export function Projects() {
+  const { tr } = useI18n();
   const { projects, loading } = useWorkspace();
   const [status, setStatus] = useState('');
   const [creating, setCreating] = useState(false);
