@@ -45,11 +45,11 @@ export default function NewDiagnosis() {
         <Panel title="Contexto empresarial">
           <form onSubmit={submit} className="form">
             <div className="form-grid">
-              <TextInput label={language === 'en' ? 'Company or project' : 'Empresa o proyecto' required {...bind('company_name')} />
-              <TextInput label={language === 'en' ? 'Industry or sector' : 'Industria o sector' required {...bind('industry')} />
+              <TextInput label={language === 'en' ? 'Company or project' : 'Empresa o proyecto'} required {...bind('company_name')} />
+              <TextInput label={language === 'en' ? 'Industry or sector' : 'Industria o sector'} required {...bind('industry')} />
             </div>
-            <TextArea label={language === 'en' ? 'What problem are you facing?' : '¿Qué problema enfrenta?' required hint="Al menos 20 caracteres." {...bind('challenge')} />
-            <TextArea label={language === 'en' ? 'What outcome are you looking for?' : '¿Qué resultado busca?' required rows={3} hint="Al menos 10 caracteres." {...bind('desired_outcome')} />
+            <TextArea label={language === 'en' ? 'What problem are you facing?' : '¿Qué problema enfrenta?'} required hint="Al menos 20 caracteres." {...bind('challenge')} />
+            <TextArea label={language === 'en' ? 'What outcome are you looking for?' : '¿Qué resultado busca?'} required rows={3} hint="Al menos 10 caracteres." {...bind('desired_outcome')} />
             {error && <ErrorState message={error} />}
             {loading && <div><p role="status">AURA está analizando el desafío.</p><Skeleton rows={3} /></div>}
             <Button type="submit" variant="primary" icon={ArrowRight} disabled={!ready} loading={loading}>{language === 'en' ? 'Generate diagnosis' : 'Generar diagnóstico'}</Button>
