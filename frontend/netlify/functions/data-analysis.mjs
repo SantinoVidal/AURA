@@ -1,6 +1,11 @@
+
 const MODEL = "gemini-3.5-flash-lite";
 
 const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+
+const MAX_BODY_SIZE = 100000;
+const MAX_DATASET_ROWS = 500;
+const MAX_SERIALIZED_SIZE = 80000;
 
 const systemInstruction = `
 Sos AURA, un analista senior de datos y Business Intelligence.
@@ -55,11 +60,31 @@ Devolvé exclusivamente un JSON con esta estructura:
 `;
 
 export const handler = async (event) => {
+  // Solo se permiten solicitudes POST.
   if (event.httpMethod !== "POST") {
-    return jsonResponse(405, { error: "Método no permitido." });
+    return jsonResponse(405, {
+      error: "Método no permitido."
+    });
   }
 
+  // Configuración de Supabase.
+  const supabaseUrl = (
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    ""
+  ).replace(/\/+$/, "");
+
+  const supabaseAnonKey =
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY;
+
   const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return jsonResponse(503, {
+      error: "La autenticación no está configurada en el servidor."
+    });
+  }
 
   if (!apiKey) {
     return jsonResponse(503, {
@@ -67,12 +92,70 @@ export const handler = async (event) => {
     });
   }
 
+  // 1. Verificar que exista un token Bearer.
+  const authorization =
+    event.headers?.authorization ||
+    event.headers?.Authorization ||
+    "";
+
+  const tokenMatch = authorization.match(/^Bearer\s+(\S+)$/i);
+
+  if (!tokenMatch) {
+    return jsonResponse(401, {
+      error: "Necesitás iniciar sesión para utilizar el análisis."
+    });
+  }
+
+  const accessToken = tokenMatch[1];
+
+  // 2. Validar el token directamente contra Supabase Auth.
+  let authenticatedUser;
+
+  try {
+    const authResponse = await fetch(
+      `${supabaseUrl}/auth/v1/user`,
+      {
+        method: "GET",
+        headers: {
+          "apikey": supabaseAnonKey,
+          "Authorization": `Bearer ${accessToken}`,
+          "Content-Type": "application/json"
+        },
+        signal: AbortSignal.timeout(10000)
+      }
+    );
+
+    if (!authResponse.ok) {
+      return jsonResponse(401, {
+        error: "Tu sesión no es válida o expiró. Iniciá sesión nuevamente."
+      });
+    }
+
+    authenticatedUser = await authResponse.json();
+
+    if (
+      !authenticatedUser ||
+      typeof authenticatedUser.id !== "string" ||
+      !authenticatedUser.id
+    ) {
+      return jsonResponse(401, {
+        error: "No se pudo verificar tu identidad."
+      });
+    }
+
+  } catch {
+    return jsonResponse(503, {
+      error: "No se pudo verificar la sesión. Intentá nuevamente."
+    });
+  }
+
+  // 3. Validar el tamaño y formato de la solicitud.
   let payload;
 
   try {
     if (
       typeof event.body !== "string" ||
-      event.body.length > 100000
+      event.body.length > MAX_BODY_SIZE
     ) {
       return jsonResponse(413, {
         error: "Los datos enviados superan el límite permitido."
@@ -80,13 +163,24 @@ export const handler = async (event) => {
     }
 
     payload = JSON.parse(event.body || "{}");
+
+    if (
+      !payload ||
+      typeof payload !== "object" ||
+      Array.isArray(payload)
+    ) {
+      return jsonResponse(400, {
+        error: "La solicitud no tiene un formato válido."
+      });
+    }
+
   } catch {
     return jsonResponse(400, {
       error: "La solicitud no tiene un formato válido."
     });
   }
 
-  // Acepta el formato actual y también el formato anterior.
+  // 4. Aceptar el formato actual y el formato anterior.
   const dataset = payload.dataset ?? payload.sample;
 
   const metadata = payload.metadata || {
@@ -99,7 +193,7 @@ export const handler = async (event) => {
   if (
     !Array.isArray(dataset) ||
     dataset.length < 1 ||
-    dataset.length > 500 ||
+    dataset.length > MAX_DATASET_ROWS ||
     !dataset.every(
       row =>
         row &&
@@ -112,24 +206,26 @@ export const handler = async (event) => {
     });
   }
 
+  // 5. Preparar los datos para Gemini.
   const serialized = JSON.stringify({
     metadata: {
-      file_name: clean(metadata.file_name).slice(0, 200),
-      row_count: Number(metadata.row_count) || dataset.length,
-      column_count: Number(metadata.column_count) || 0,
-      columns: Array.isArray(metadata.columns)
+      file_name: clean(metadata?.file_name).slice(0, 200),
+      row_count: Number(metadata?.row_count) || dataset.length,
+      column_count: Number(metadata?.column_count) || 0,
+      columns: Array.isArray(metadata?.columns)
         ? metadata.columns.slice(0, 100)
         : []
     },
     data: dataset
   });
 
-  if (serialized.length > 80000) {
+  if (serialized.length > MAX_SERIALIZED_SIZE) {
     return jsonResponse(413, {
       error: "La muestra de datos es demasiado grande. Reducí las columnas o filas."
     });
   }
 
+  // 6. Ejecutar Gemini solamente después de autenticar al usuario.
   try {
     const response = await fetch(API_URL, {
       method: "POST",
@@ -195,7 +291,8 @@ export const handler = async (event) => {
       }
 
       return jsonResponse(502, {
-        error: data?.error?.message ||
+        error:
+          data?.error?.message ||
           "No se pudo completar el análisis con Gemini."
       });
     }
@@ -241,10 +338,17 @@ export const handler = async (event) => {
 
     if (
       !result ||
+      typeof result !== "object" ||
       required.some(key => !(key in result)) ||
       typeof result.executive_summary !== "string" ||
       !Array.isArray(result.key_findings) ||
-      !Array.isArray(result.recommendations)
+      !Array.isArray(result.patterns) ||
+      !Array.isArray(result.anomalies) ||
+      !Array.isArray(result.data_quality) ||
+      !Array.isArray(result.opportunities) ||
+      !Array.isArray(result.recommendations) ||
+      !Array.isArray(result.limitations) ||
+      !Array.isArray(result.next_steps)
     ) {
       return jsonResponse(502, {
         error: "Gemini devolvió un análisis incompleto."
@@ -283,7 +387,8 @@ function jsonResponse(statusCode, data) {
     statusCode,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
     },
     body: JSON.stringify(data)
   };
