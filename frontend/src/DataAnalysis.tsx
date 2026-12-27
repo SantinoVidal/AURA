@@ -924,7 +924,7 @@ export default function DataAnalysis({ user }: Props) {
   ];
 
   return (
-    <div className="space-y-6 text-slate-100">
+    <div className="aura-analysis space-y-6 text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-violet-400 mb-2">
