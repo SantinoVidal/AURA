@@ -56,8 +56,8 @@ function ProjectTable({ items, showClient }: { items: Project[]; showClient?: bo
               <td data-label={tr("Estado")}><Badge tone={PROJECT_TONE[p.status]}>{projectStatusLabel(p.status)}</Badge></td>
               <td data-label={tr("Diagnósticos")} className="num">{diagnoses.filter(d => d.project_id === p.id).length}</td>
               <td className="cell-actions">
-                <Button variant="tertiary" compact icon={Pencil} aria-label={`Editar ${p.name}`} onClick={() => setEditing(p)} />
-                <Button variant="tertiary" compact icon={Trash2} aria-label={`Eliminar ${p.name}`} onClick={() => removeProject(p)} />
+                <Button variant="tertiary" compact icon={Pencil} aria-label={`${tr('Editar')} ${p.name}`} onClick={() => setEditing(p)} />
+                <Button variant="tertiary" compact icon={Trash2} aria-label={`${tr('Eliminar')} ${p.name}`} onClick={() => removeProject(p)} />
               </td>
             </tr>
           ))}
