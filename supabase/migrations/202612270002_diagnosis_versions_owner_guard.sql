@@ -2,6 +2,9 @@
 -- authenticated user as their parent diagnosis.
 -- This is intentionally restrictive so it ANDs with the existing owner policies.
 
+drop policy if exists aura_diagnosis_versions_parent_owner_insert on public.diagnosis_versions;
+drop policy if exists aura_diagnosis_versions_parent_owner_select on public.diagnosis_versions;
+
 create policy aura_diagnosis_versions_parent_owner_insert
 on public.diagnosis_versions
 as restrictive
