@@ -10,19 +10,25 @@
 
 ## Supabase — obligatorio antes de publicar
 1. Ejecutar `supabase/migrations/202612270001_ip_rate_limit.sql` una sola vez.
-2. Ejecutar `supabase/migrations/202612270002_diagnosis_versions_owner_guard.sql` una sola vez para impedir que una versión quede asociada a un diagnóstico de otro usuario.
-3. Ejecutar `docs/SUPABASE_SECURITY_AUDIT.sql` y conservar los resultados.
-4. Confirmar que las tablas `clients`, `data_analyses`, `diagnoses`, `diagnosis_versions` y `projects` mantienen RLS y políticas de propietario. Las columnas de propietario conocidas son `owner_id`, salvo `data_analyses.user_id`.
-5. Revisar cada bucket de Storage: privado por defecto, acceso limitado al propietario, tipos MIME y tamaño restringidos. No crear políticas amplias con `using (true)`.
-6. Revisar cada función `SECURITY DEFINER`: `search_path` fijado, validación de `auth.uid()`, permisos EXECUTE mínimos y ausencia de acceso anónimo salvo necesidad documentada.
-7. Deshabilitar el acceso anónimo de Auth si no es parte del producto. Mantener verificación de correo cuando se habiliten cuentas por email.
-8. Configurar límites de Auth en el Dashboard y CAPTCHA para los flujos compatibles si se habilita autenticación por email/contraseña o recuperación. La app actual usa Google OAuth; no afirmar que CAPTCHA protege ese flujo si el proveedor/SDK no lo aplica.
-9. Probar aislamiento con dos cuentas reales: una no debe poder leer, editar, borrar ni asociar recursos de la otra.
+2. Ejecutar `supabase/migrations/202612270002_diagnosis_versions_owner_guard.sql` para impedir que una versión quede asociada a un diagnóstico de otro usuario.
+3. Ejecutar `supabase/migrations/202612270003_secure_server_side_user_rate_limit.sql` para mover el límite por usuario al backend confiable y reducir permisos directos.
+4. Ejecutar `supabase/migrations/202612270004_schedule_rate_limit_cleanup.sql` para purgar metadatos de rate limit con más de 48 horas.
+5. Ejecutar `supabase/migrations/202612270005_enforce_related_record_ownership.sql` para impedir asociaciones entre recursos de distintos usuarios.
+6. Ejecutar `docs/SUPABASE_SECURITY_AUDIT.sql` y conservar los resultados.
+7. Confirmar que las tablas `clients`, `data_analyses`, `diagnoses`, `diagnosis_versions` y `projects` mantienen RLS y políticas de propietario. Las columnas de propietario conocidas son `owner_id`, salvo `data_analyses.user_id`.
+8. Revisar cada bucket de Storage: privado por defecto, acceso limitado al propietario, tipos MIME y tamaño restringidos. No crear políticas amplias con `using (true)`.
+9. Revisar cada función `SECURITY DEFINER`: `search_path` fijado, validación de `auth.uid()`, permisos EXECUTE mínimos y ausencia de acceso anónimo salvo necesidad documentada.
+10. Deshabilitar el acceso anónimo de Auth si no es parte del producto. Mantener verificación de correo cuando se habiliten cuentas por email.
+11. Configurar límites de Auth en el Dashboard y CAPTCHA para los flujos compatibles si se habilita autenticación por email/contraseña o recuperación. La app actual usa Google OAuth; no afirmar que CAPTCHA protege ese flujo si el proveedor/SDK no lo aplica.
+12. Probar aislamiento con dos cuentas reales: una no debe poder leer, editar, borrar ni asociar recursos de la otra.
+
+## Auth y contraseñas
+1. En Authentication → Settings / Password Security, habilitar leaked password protection si el plan lo permite; configurar longitud mínima robusta (al menos 8, recomendado 12+) y reglas de complejidad.
 
 ## Retención y privacidad
 1. Completar y publicar política de privacidad y términos con datos del responsable y contacto real.
 2. Confirmar términos, regiones, subprocesadores y retención de Supabase, Netlify y Google Gemini.
-3. Activar pg_cron y ejecutar manualmente el SQL de `docs/SUPABASE_IP_RATE_LIMIT_CLEANUP.sql` para borrar hashes de IP con más de 48 horas.
+3. Verificar que el job `aura-rate-limit-cleanup` esté activo y que sus ejecuciones diarias finalicen correctamente.
 4. Definir y construir un flujo de exportación/cierre de cuenta/eliminación de datos que incluya todas las tablas, Storage y proveedores; no eliminar registros automáticamente hasta aprobar el período con el responsable.
 5. Configurar logs sin prompts, archivos, tokens ni datos de clientes; revisar y limitar la retención del proveedor.
 
