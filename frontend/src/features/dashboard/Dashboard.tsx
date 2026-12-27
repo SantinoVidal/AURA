@@ -24,7 +24,7 @@ export default function Dashboard() {
           <span className="dashboard-live"><span />Tu espacio de trabajo</span>
           <Button variant="primary" icon={Plus} onClick={() => navigate('/diagnosticos/nuevo')}>Nuevo diagnóstico</Button>
         </div>
-        <div className="dashboard-orbit" aria-hidden="true"><span>A</span></div>
+        <div className="dashboard-orbit" aria-hidden="true"><img src="/aura-mark-dark.svg" alt="" /></div>
       </header>
 
       {loading ? <Skeleton rows={6} /> : <>
