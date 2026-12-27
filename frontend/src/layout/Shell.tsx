@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { useWorkspace } from '../data/workspace';
 import { useFeedback } from '../ui/feedback';
 import { Button, ErrorState } from '../ui';
+import Brand from '../ui/Brand';
 
 const NAV = [
   { group: 'Consultoría', items: [
@@ -50,11 +51,11 @@ export default function Shell() {
       <header className="topbar">
         <Button variant="tertiary" icon={open ? X : Menu} aria-label="Menú" aria-expanded={open}
           aria-controls="menu" onClick={() => setOpen(!open)} />
-        <span className="brand"><span className="brand-mark">A</span>AURA</span>
+        <Brand size="compact" />
       </header>
 
       <aside id="menu" className={`sidebar ${open ? 'is-open' : ''}`}>
-        <span className="brand"><span className="brand-mark">A</span>AURA</span>
+        <Brand />
         <nav aria-label="Navegación principal">
           {NAV.map(section => (
             <div key={section.group}>
