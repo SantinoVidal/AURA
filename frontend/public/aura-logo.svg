@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" role="img" aria-labelledby="title desc">
-  <title id="title">AURA</title><desc id="desc">Isotipo geométrico ascendente y nombre AURA.</desc>
-  <g transform="translate(8 6)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 80 48 12 84 80" stroke="#0B132B" stroke-width="6.5"/>
-    <path d="M29 57h38" stroke="#0B132B" stroke-width="5.5"/>
-    <path d="m31 68 15-15 10 7 17-19" stroke="#5BC0BE" stroke-width="5.5"/>
-    <path d="M62 41h11v11" stroke="#6FFFE9" stroke-width="4.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 220" role="img" aria-labelledby="title desc">
+  <title id="title">AURA</title>
+  <desc id="desc">Isotipo geométrico original de AURA con silueta ascendente y dos planos interiores turquesa.</desc>
+  <g transform="translate(20 15)">
+    <polygon points="95,5 12,175 72,148 52,148 95,48 138,148 118,148 178,175" fill="#0B132B"/>
+    <polygon points="95,38 72,118 95,103 95,172" fill="#6FFFE9"/>
+    <polygon points="95,38 118,118 95,103 95,172" fill="#5BC0BE"/>
   </g>
-  <text x="118" y="70" fill="#0B132B" font-family="Public Sans, Arial, Helvetica, sans-serif" font-size="58" font-weight="700" letter-spacing="8">AURA</text>
+  <text x="235" y="138" font-family="Montserrat, Plus Jakarta Sans, Inter, Segoe UI, Arial, sans-serif" font-size="96" font-weight="700" letter-spacing="14" fill="#0B132B">AURA</text>
 </svg>
