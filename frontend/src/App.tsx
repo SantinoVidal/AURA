@@ -9,6 +9,7 @@ import {
   Users, FolderKanban, Plus, Trash2
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
+import DataAnalysis from './DataAnalysis';
 
 const PROJECT_STATUSES = [
   { value: 'active', label: 'Activo' },
