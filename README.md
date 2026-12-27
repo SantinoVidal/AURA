@@ -14,8 +14,8 @@ Local development API: http://localhost:8000/docs
 
 ## Production architecture and security
 - The published application uses Netlify Functions for AI operations.
-- AI endpoints require a valid Supabase session and enforce shared per-user and per-IP limits before calling Gemini.
-- Gemini credentials must exist only as server-side Netlify environment variables.
+- AI endpoints require a valid Supabase session and enforce shared per-user and per-IP limits before calling Gemini. The per-IP RPC is restricted to the server-side Supabase service role.
+- Gemini credentials and `SUPABASE_SERVICE_ROLE_KEY` must exist only as server-side Netlify environment variables.
 - Supabase's anon key is public by design; authorization depends on RLS and narrowly granted RPCs.
 - The FastAPI service in `backend/` is a deterministic local development API. Docker Compose binds it to loopback only. **Do not deploy this service publicly**; it is not the production authenticated AI backend.
 - Apply reviewed SQL migrations under `supabase/migrations/` in Supabase before deploying the matching functions. If the IP-limit migration is not applied, AI requests fail closed with HTTP 503.
