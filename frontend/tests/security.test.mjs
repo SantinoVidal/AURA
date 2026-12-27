@@ -315,7 +315,7 @@ test("account deletion: rejects a session that is not recently authenticated", a
   process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
   process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
-  const payload = Buffer.from(JSON.stringify({ auth_time: Math.floor(Date.now() / 1000) - 3600 })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: "user-test-id", auth_time: Math.floor(Date.now() / 1000) - 3600 })).toString("base64url");
   const token = "e30." + payload + ".signature";
   globalThis.fetch = async () => jsonResponse(200, { id: "user-test-id" });
   try {
@@ -336,7 +336,7 @@ test("account deletion: removes the authenticated user only after explicit confi
   process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
   process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
-  const payload = Buffer.from(JSON.stringify({ auth_time: Math.floor(Date.now() / 1000) })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: "user-test-id", auth_time: Math.floor(Date.now() / 1000) })).toString("base64url");
   const token = "e30." + payload + ".signature";
   const calls = [];
   globalThis.fetch = async (url, options = {}) => {
