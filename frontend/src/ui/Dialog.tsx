@@ -25,7 +25,7 @@ export default function Dialog({ title, onClose, children, footer, side, busy }:
       <div className="dialog-box">
         <header>
           <h2 id={titleId}>{tr(title)}</h2>
-          <Button variant="tertiary" compact icon={X} aria-label={tr("Cerrar")} onClick={onClose} disabled={busy} />
+          <Button variant="tertiary" compact icon={X} className="dialog-close" aria-label={tr("Cerrar")} onClick={onClose} disabled={busy} />
         </header>
         <div className="dialog-body">{children}</div>
         {footer && <footer>{footer}</footer>}
