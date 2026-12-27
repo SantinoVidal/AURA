@@ -19,7 +19,7 @@ function friendlyError(message: string) {
 
 export default function Login() {
   const navigate = useNavigate();
-  const resetRoute = window.location.pathname === '/reset-password';
+  const resetRoute = window.location.pathname === '/reset-password' || new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
   const [mode, setMode] = useState<Mode>(resetRoute ? 'reset' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -65,7 +65,7 @@ export default function Login() {
         }
       } else if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`
+          redirectTo: window.location.origin
         });
         if (error) throw error;
         setNotice('Si existe una cuenta asociada a ese correo, vas a recibir un enlace para crear una contraseña nueva.');
