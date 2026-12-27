@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build"
+    "build": "tsc -b && vite build",
+    "test": "node --test tests/security.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
@@ -15,7 +16,9 @@
     "react": "latest",
     "react-dom": "latest",
     "lucide-react": "^0.468.0",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "react-router-dom": "^7.0.0",
+    "@fontsource-variable/public-sans": "^5.0.0"
   },
   "devDependencies": {
     "@types/react": "latest",

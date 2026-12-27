@@ -26,3 +26,9 @@
   from = "/api/v1/translation"
   to = "/.netlify/functions/translation"
   status = 200
+
+# Rutas de la aplicación: recargar o compartir /clientes, /diagnosticos, etc.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
