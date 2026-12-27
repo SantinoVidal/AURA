@@ -6,9 +6,11 @@ import { errorText } from '../../data/types';
 import { useFeedback } from '../../ui/feedback';
 import Dialog from '../../ui/Dialog';
 import { Button, ErrorState, PageHeader, Panel, TextInput } from '../../ui';
+import { useI18n } from '../../i18n';
 
 export default function Account({ onAccountDeleted }: { onAccountDeleted: () => Promise<void> }) {
   const { user } = useWorkspace();
+  const { language } = useI18n();
   const { success, failure } = useFeedback();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -74,8 +76,8 @@ export default function Account({ onAccountDeleted }: { onAccountDeleted: () => 
       <PageHeader title="Privacidad y cuenta" description="Exportá una copia de tu información o administrá tu cuenta." />
       <Panel title="Tu cuenta">
         <dl className="facts">
-          <dt>Correo</dt><dd>{user.email || 'Sin correo'}</dd>
-          <dt>Acceso</dt><dd>Google, mediante Supabase</dd>
+          <dt>{language === 'en' ? 'Email' : 'Correo'}</dt><dd>{user.email || (language === 'en' ? 'No email' : 'Sin correo')}</dd>
+          <dt>{language === 'en' ? 'Sign-in' : 'Acceso'}</dt><dd>{language === 'en' ? 'Google via Supabase' : 'Google, mediante Supabase'}</dd>
         </dl>
       </Panel>
       <Panel title="Exportar mis datos" description="Un archivo JSON con clientes, proyectos, diagnósticos, versiones y análisis guardados.">
