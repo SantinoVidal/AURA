@@ -29,7 +29,7 @@ const snapshotOf = (d: Diagnosis) => ({
 });
 
 /** Genera el diagnóstico con el servidor, lo guarda y registra la versión 1. */
-export async function createDiagnosis(ownerId: string, input: DiagnosisInput) {
+export async function createDiagnosis(ownerId: string, input: DiagnosisInput, language: 'es' | 'en' = 'es') {
   const api = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '');
   const { data: session, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw new Error('No se pudo verificar tu sesión.');
@@ -39,7 +39,7 @@ export async function createDiagnosis(ownerId: string, input: DiagnosisInput) {
   const response = await fetch(api + '/api/v1/translation', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify(input)
+    body: JSON.stringify({ ...input, language })
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || 'Error ' + response.status);
