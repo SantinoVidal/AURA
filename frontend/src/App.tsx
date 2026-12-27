@@ -1004,33 +1004,49 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="empty">
-        <Activity />
-        <h2>Preparando AURA...</h2>
-      </div>
+      <main className="auth-loading" role="status" aria-live="polite">
+        <div className="auth-loading-card">
+          <span className="aura-symbol">A</span>
+          <div className="auth-skeleton auth-skeleton-title" />
+          <div className="auth-skeleton auth-skeleton-copy" />
+          <div className="auth-skeleton auth-skeleton-button" />
+          <p>Preparando tu espacio de trabajo…</p>
+        </div>
+      </main>
     );
   }
 
   if (!user) {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#101820', padding: 24, color: '#fff' }}>
-        <div style={{ width: '100%', maxWidth: 430, background: '#192630', border: '1px solid #35434d', borderRadius: 18, padding: 36, boxSizing: 'border-box' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 42 }}>
-            <b style={{ width: 42, height: 42, display: 'grid', placeItems: 'center', background: '#d5b77a', color: '#101820', fontSize: 25, borderRadius: 9 }}>A</b>
-            <div>
-              <strong style={{ fontSize: 21, letterSpacing: 2 }}>AURA</strong>
-              <div style={{ fontSize: 10, letterSpacing: 1.5, color: '#aab6bd' }}>BUSINESS INTELLIGENCE</div>
-            </div>
+      <main className="login-shell">
+        <section className="login-story">
+          <div className="login-brand"><span className="aura-symbol">A</span><span><b>AURA</b><small>BUSINESS INTELLIGENCE</small></span></div>
+          <div className="login-copy">
+            <span className="login-kicker"><i /> INTELIGENCIA PARA DECIDIR</span>
+            <h1>Entendé tus datos.<br /><em>Decidí con claridad.</em></h1>
+            <p>Un espacio de trabajo para conectar necesidades empresariales con datos, tecnología y decisiones mejor fundamentadas.</p>
           </div>
-          <div style={{ fontSize: 11, letterSpacing: 2, color: '#d5b77a' }}>CONSULTANT WORKSPACE</div>
-          <h1 style={{ fontSize: 34, lineHeight: 1.15, margin: '15px 0' }}>Convertí desafíos en decisiones.</h1>
-          <p style={{ color: '#b5c0c7', lineHeight: 1.7 }}>Tu espacio de consultoría para conectar necesidades empresariales con datos y tecnología.</p>
-          <button onClick={login} disabled={loginLoading} style={{ width: '100%', padding: 15, marginTop: 25, border: 0, borderRadius: 8, background: '#d5b77a', color: '#17232b', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 15 }}>
-            <Chrome size={19} />{loginLoading ? 'Conectando...' : 'Continuar con Google'}
-          </button>
-          {error && <p role="alert" style={{ color: '#ffaaa0', fontSize: 13 }}>{error}</p>}
-        </div>
-      </div>
+          <div className="login-visual" aria-label="Identidad visual de AURA">
+            <div className="login-visual-top"><span>BUSINESS INTELLIGENCE</span><span>01 / AURA</span></div>
+            <div className="login-orbit"><i /><i /><i /><b>A</b></div>
+            <div className="login-visual-bottom"><span>ANÁLISIS ESTRUCTURADO</span><span>DATOS PROTEGIDOS</span></div>
+          </div>
+          <div className="login-story-foot"><span>MENOS RUIDO. MÁS PERSPECTIVA.</span><span>AURA · CONSULTANT WORKSPACE</span></div>
+        </section>
+        <section className="login-panel">
+          <div className="login-form">
+            <div className="login-form-kicker">TU ESPACIO DE TRABAJO</div>
+            <h2>Ingresá a AURA</h2>
+            <p>Accedé a tus diagnósticos, clientes y análisis desde un solo lugar.</p>
+            <button className="login-google" onClick={login} disabled={loginLoading}>
+              <Chrome size={18} />{loginLoading ? 'Conectando con Google…' : 'Continuar con Google'}<ArrowRight size={16} />
+            </button>
+            <div className="login-security"><ShieldCheck size={15} /> Autenticación segura mediante Google y Supabase</div>
+            {error && <p className="login-error" role="alert">{error}</p>}
+            <div className="login-legal">Al continuar, utilizás el acceso seguro de tu cuenta. Tus datos permanecen asociados a tu usuario.</div>
+          </div>
+        </section>
+      </main>
     );
   }
 
