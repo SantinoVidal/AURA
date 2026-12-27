@@ -1,11 +1,11 @@
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
  Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
  Database, Layers3, Lightbulb, MessageSquareText, ShieldCheck,
  Sparkles, Target, LogOut, Chrome, AlertCircle, ClipboardList,
  Wrench, PackageCheck, CircleCheck, History, FileText, Pencil,
- Save, X, RefreshCw
+ Save, X, RefreshCw, Archive, CheckCircle2
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
@@ -15,17 +15,16 @@ export default function App() {
  const [loginLoading,setLoginLoading]=useState(false);
  const [page,setPage]=useState('Inicio');
 
- const [company,setCompany]=useState('Northwind Retail');
- const [industry,setIndustry]=useState('Retail & commerce');
- const [challenge,setChallenge]=useState('Las ventas están creciendo, pero el margen de rentabilidad viene disminuyendo durante los últimos dos trimestres.');
- const [outcome,setOutcome]=useState('Comprender qué provoca la caída del margen y encontrar oportunidades para recuperarlo.');
+ const [company,setCompany]=useState('');
+ const [industry,setIndustry]=useState('');
+ const [challenge,setChallenge]=useState('');
+ const [outcome,setOutcome]=useState('');
 
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const [result,setResult]=useState<any>(null);
  const [diagnosisId,setDiagnosisId]=useState<string|null>(null);
  const [reviewStatus,setReviewStatus]=useState('pending');
- const [completed,setCompleted]=useState(false);
 
  const [diagnoses,setDiagnoses]=useState<any[]>([]);
  const [historyLoading,setHistoryLoading]=useState(false);
@@ -39,6 +38,10 @@ export default function App() {
  const [editChallenge,setEditChallenge]=useState('');
  const [editOutcome,setEditOutcome]=useState('');
  const [editNotes,setEditNotes]=useState('');
+
+ const [showCorrectionForm,setShowCorrectionForm]=useState(false);
+ const [correctionNotes,setCorrectionNotes]=useState('');
+ const [savingCorrection,setSavingCorrection]=useState(false);
 
  const [versions,setVersions]=useState<any[]>([]);
  const [versionsLoading,setVersionsLoading]=useState(false);
@@ -66,15 +69,9 @@ export default function App() {
   else setDiagnoses([]);
  },[user]);
 
- useEffect(()=>{
-  if(completed&&result){
-   resultRef.current?.scrollIntoView({behavior:'smooth',block:'start'});
-   setCompleted(false);
-  }
- },[completed,result]);
-
  async function loadDiagnoses(){
   if(!user)return;
+
   setHistoryLoading(true);
 
   const {data,error}=await supabase
@@ -102,7 +99,7 @@ export default function App() {
    .eq('owner_id',user.id)
    .order('version_number',{ascending:false});
 
-  if(error)setError('No se pudo cargar el historial de versiones: '+error.message);
+  if(error)setError('No se pudo cargar el historial: '+error.message);
   else setVersions(data||[]);
 
   setVersionsLoading(false);
@@ -182,7 +179,6 @@ export default function App() {
    setResult(data);
    setDiagnosisId(saved.id);
    setReviewStatus('pending');
-   setCompleted(true);
 
    const {error:versionError}=await supabase
     .from('diagnosis_versions')
@@ -195,9 +191,15 @@ export default function App() {
      notes:'Diagnóstico inicial generado por AURA'
     });
 
-   if(versionError)setError('Diagnóstico guardado, pero no se pudo registrar la versión inicial.');
+   if(versionError){
+    setError('Diagnóstico guardado, pero no se pudo registrar la versión inicial.');
+   }
 
    await loadDiagnoses();
+
+   setTimeout(()=>{
+    resultRef.current?.scrollIntoView({behavior:'smooth',block:'start'});
+   },150);
 
   }catch(e){
    setError(e instanceof Error?e.message:'Error inesperado');
@@ -214,9 +216,11 @@ export default function App() {
   setResult(item.result||{});
   setDiagnosisId(item.id);
   setReviewStatus(item.status||'pending');
+  setCorrectionNotes(item.correction_notes||'');
   setSelectedDiagnosis(true);
   setEditing(false);
   setShowVersions(false);
+  setShowCorrectionForm(false);
   setError('');
   setPage('Business-to-Technology');
 
@@ -232,10 +236,12 @@ export default function App() {
   setSelectedDiagnosis(false);
   setEditing(false);
   setShowVersions(false);
+  setShowCorrectionForm(false);
   setCompany('');
   setIndustry('');
   setChallenge('');
   setOutcome('');
+  setCorrectionNotes('');
   setError('');
   setPage('Business-to-Technology');
  }
@@ -269,7 +275,7 @@ export default function App() {
   setError('');
 
   try{
-   const {data:existingVersions,error:versionsError}=await supabase
+   const {data:existing,error:versionsError}=await supabase
     .from('diagnosis_versions')
     .select('version_number')
     .eq('diagnosis_id',diagnosisId)
@@ -279,26 +285,7 @@ export default function App() {
 
    if(versionsError)throw versionsError;
 
-   const nextVersion=(existingVersions?.[0]?.version_number||1)+1;
-
-   const newStatus='editing';
-
-   const {error:updateError}=await supabase
-    .from('diagnoses')
-    .update({
-     company_name:editCompany.trim(),
-     industry:editIndustry.trim(),
-     challenge:editChallenge.trim(),
-     desired_outcome:editOutcome.trim(),
-     result:editResult,
-     status:newStatus,
-     approved_at:null,
-     updated_at:new Date().toISOString()
-    })
-    .eq('id',diagnosisId)
-    .eq('owner_id',user.id);
-
-   if(updateError)throw updateError;
+   const nextVersion=(existing?.[0]?.version_number||1)+1;
 
    const snapshot={
     company_name:editCompany.trim(),
@@ -307,6 +294,24 @@ export default function App() {
     desired_outcome:editOutcome.trim(),
     result:editResult
    };
+
+   const {error:updateError}=await supabase
+    .from('diagnoses')
+    .update({
+     company_name:snapshot.company_name,
+     industry:snapshot.industry,
+     challenge:snapshot.challenge,
+     desired_outcome:snapshot.desired_outcome,
+     result:editResult,
+     status:'editing',
+     correction_notes:null,
+     approved_at:null,
+     updated_at:new Date().toISOString()
+    })
+    .eq('id',diagnosisId)
+    .eq('owner_id',user.id);
+
+   if(updateError)throw updateError;
 
    const {error:historyError}=await supabase
     .from('diagnosis_versions')
@@ -320,16 +325,18 @@ export default function App() {
     });
 
    if(historyError){
-    setError('Los cambios se guardaron, pero no se pudo registrar la versión: '+historyError.message);
+    setError('Los cambios se guardaron, pero hubo un problema con el historial: '+historyError.message);
    }
 
-   setCompany(editCompany.trim());
-   setIndustry(editIndustry.trim());
-   setChallenge(editChallenge.trim());
-   setOutcome(editOutcome.trim());
+   setCompany(snapshot.company_name);
+   setIndustry(snapshot.industry);
+   setChallenge(snapshot.challenge);
+   setOutcome(snapshot.desired_outcome);
    setResult(editResult);
-   setReviewStatus(newStatus);
+   setReviewStatus('editing');
+   setCorrectionNotes('');
    setEditing(false);
+   setShowCorrectionForm(false);
 
    await loadDiagnoses();
    await loadVersions(diagnosisId);
@@ -341,69 +348,145 @@ export default function App() {
   }
  }
 
- async function changeStatus(status:string){
-  if(!diagnosisId||!user)return;
+ async function requestCorrections(){
+  if(!user||!diagnosisId)return;
+
+  if(!correctionNotes.trim()){
+   setError('Escribí las observaciones antes de solicitar correcciones.');
+   return;
+  }
+
+  setSavingCorrection(true);
+  setError('');
+
+  try{
+   const {data:existing,error:versionsError}=await supabase
+    .from('diagnosis_versions')
+    .select('version_number')
+    .eq('diagnosis_id',diagnosisId)
+    .eq('owner_id',user.id)
+    .order('version_number',{ascending:false})
+    .limit(1);
+
+   if(versionsError)throw versionsError;
+
+   const nextVersion=(existing?.[0]?.version_number||1)+1;
+
+   const {error:updateError}=await supabase
+    .from('diagnoses')
+    .update({
+     status:'corrections_requested',
+     correction_notes:correctionNotes.trim(),
+     approved_at:null,
+     updated_at:new Date().toISOString()
+    })
+    .eq('id',diagnosisId)
+    .eq('owner_id',user.id);
+
+   if(updateError)throw updateError;
+
+   const {error:historyError}=await supabase
+    .from('diagnosis_versions')
+    .insert({
+     diagnosis_id:diagnosisId,
+     owner_id:user.id,
+     version_number:nextVersion,
+     action:'corrections_requested',
+     snapshot:{
+      company_name:company,
+      industry,
+      challenge,
+      desired_outcome:outcome,
+      result
+     },
+     notes:correctionNotes.trim()
+    });
+
+   if(historyError){
+    setError('La solicitud se guardó, pero no se pudo registrar su versión: '+historyError.message);
+   }
+
+   setReviewStatus('corrections_requested');
+   setCorrectionNotes(correctionNotes.trim());
+   setShowCorrectionForm(false);
+
+   await loadDiagnoses();
+   await loadVersions(diagnosisId);
+
+  }catch(e){
+   setError('No se pudieron solicitar las correcciones: '+(e instanceof Error?e.message:'Error inesperado'));
+  }finally{
+   setSavingCorrection(false);
+  }
+ }
+
+ async function approveDiagnosis(){
+  if(!user||!diagnosisId)return;
 
   setError('');
 
-  const {data:versionsData,error:versionsError}=await supabase
-   .from('diagnosis_versions')
-   .select('version_number')
-   .eq('diagnosis_id',diagnosisId)
-   .eq('owner_id',user.id)
-   .order('version_number',{ascending:false})
-   .limit(1);
+  try{
+   const {data:existing,error:versionsError}=await supabase
+    .from('diagnosis_versions')
+    .select('version_number')
+    .eq('diagnosis_id',diagnosisId)
+    .eq('owner_id',user.id)
+    .order('version_number',{ascending:false})
+    .limit(1);
 
-  if(versionsError){
-   setError('No se pudo consultar el historial: '+versionsError.message);
-   return;
+   if(versionsError)throw versionsError;
+
+   const nextVersion=(existing?.[0]?.version_number||1)+1;
+
+   const {error:updateError}=await supabase
+    .from('diagnoses')
+    .update({
+     status:'approved',
+     correction_notes:null,
+     approved_at:new Date().toISOString(),
+     updated_at:new Date().toISOString()
+    })
+    .eq('id',diagnosisId)
+    .eq('owner_id',user.id);
+
+   if(updateError)throw updateError;
+
+   const {error:historyError}=await supabase
+    .from('diagnosis_versions')
+    .insert({
+     diagnosis_id:diagnosisId,
+     owner_id:user.id,
+     version_number:nextVersion,
+     action:'approved',
+     snapshot:{
+      company_name:company,
+      industry,
+      challenge,
+      desired_outcome:outcome,
+      result
+     },
+     notes:'Diagnóstico aprobado por el consultor'
+    });
+
+   if(historyError){
+    setError('El diagnóstico se aprobó, pero no se pudo registrar la versión.');
+   }
+
+   setReviewStatus('approved');
+   setCorrectionNotes('');
+
+   await loadDiagnoses();
+   await loadVersions(diagnosisId);
+
+  }catch(e){
+   setError('No se pudo aprobar el diagnóstico: '+(e instanceof Error?e.message:'Error inesperado'));
   }
-
-  const nextVersion=(versionsData?.[0]?.version_number||1)+1;
-
-  const {error:updateError}=await supabase
-   .from('diagnoses')
-   .update({
-    status,
-    approved_at:status==='approved'?new Date().toISOString():null,
-    updated_at:new Date().toISOString()
-   })
-   .eq('id',diagnosisId)
-   .eq('owner_id',user.id);
-
-  if(updateError){
-   setError('No se pudo actualizar el estado: '+updateError.message);
-   return;
-  }
-
-  const {error:versionError}=await supabase
-   .from('diagnosis_versions')
-   .insert({
-    diagnosis_id:diagnosisId,
-    owner_id:user.id,
-    version_number:nextVersion,
-    action:status==='approved'?'approved':'corrections_requested',
-    snapshot:{
-     company_name:company,
-     industry,
-     challenge,
-     desired_outcome:outcome,
-     result
-    },
-    notes:status==='approved'?'Aprobado por el consultor':'Correcciones solicitadas por el consultor'
-   });
-
-  if(versionError)setError('El estado se actualizó, pero no se pudo registrar la versión.');
-
-  setReviewStatus(status);
-  await loadDiagnoses();
-  await loadVersions(diagnosisId);
  }
 
  function statusLabel(status:string){
   if(status==='approved')return 'Aprobado';
   if(status==='corrections_requested')return 'Correcciones solicitadas';
-  if(status==='editing')return 'En edición';
+  if(status==='editing')return 'Editado · Pendiente';
   return 'Pendiente';
  }
 
@@ -413,40 +496,21 @@ export default function App() {
 
  if(!user){
   return (
-   <div style={{
-    minHeight:'100vh',display:'grid',placeItems:'center',
-    background:'#101820',padding:24,color:'#fff'
-   }}>
-    <div style={{
-     width:'100%',maxWidth:430,background:'#192630',
-     border:'1px solid #35434d',borderRadius:18,
-     padding:36,boxSizing:'border-box'
-    }}>
+   <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'#101820',padding:24,color:'#fff'}}>
+    <div style={{width:'100%',maxWidth:430,background:'#192630',border:'1px solid #35434d',borderRadius:18,padding:36,boxSizing:'border-box'}}>
      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:42}}>
-      <b style={{
-       width:42,height:42,display:'grid',placeItems:'center',
-       background:'#d5b77a',color:'#101820',fontSize:25,borderRadius:9
-      }}>A</b>
+      <b style={{width:42,height:42,display:'grid',placeItems:'center',background:'#d5b77a',color:'#101820',fontSize:25,borderRadius:9}}>A</b>
       <div>
        <strong style={{fontSize:21,letterSpacing:2}}>AURA</strong>
        <div style={{fontSize:10,letterSpacing:1.5,color:'#aab6bd'}}>BUSINESS INTELLIGENCE</div>
       </div>
      </div>
-
      <div style={{fontSize:11,letterSpacing:2,color:'#d5b77a'}}>CONSULTANT WORKSPACE</div>
      <h1 style={{fontSize:34,lineHeight:1.15,margin:'15px 0'}}>Convertí desafíos en decisiones.</h1>
      <p style={{color:'#b5c0c7',lineHeight:1.7}}>Tu espacio de consultoría para conectar necesidades empresariales con datos y tecnología.</p>
-
-     <button onClick={login} disabled={loginLoading} style={{
-      width:'100%',padding:15,marginTop:25,border:0,borderRadius:8,
-      background:'#d5b77a',color:'#17232b',fontWeight:700,
-      cursor:'pointer',display:'flex',alignItems:'center',
-      justifyContent:'center',gap:10,fontSize:15
-     }}>
-      <Chrome size={19}/>
-      {loginLoading?'Conectando...':'Continuar con Google'}
+     <button onClick={login} disabled={loginLoading} style={{width:'100%',padding:15,marginTop:25,border:0,borderRadius:8,background:'#d5b77a',color:'#17232b',fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:10,fontSize:15}}>
+      <Chrome size={19}/>{loginLoading?'Conectando...':'Continuar con Google'}
      </button>
-
      {error&&<p role="alert" style={{color:'#ffaaa0',fontSize:13}}>{error}</p>}
     </div>
    </div>
@@ -457,9 +521,13 @@ export default function App() {
   ['Inicio',BarChart3],
   ['Business-to-Technology',Layers3],
   ['Historial',History],
+  ['Cartera de aprobados',Archive],
   ['Datos y análisis',Database],
   ['Clientes y proyectos',BriefcaseBusiness]
  ] as const;
+
+ const approved=diagnoses.filter(d=>d.status==='approved');
+ const pending=diagnoses.filter(d=>d.status!=='approved');
 
  return (
   <div className="shell">
@@ -495,6 +563,7 @@ export default function App() {
     </header>
 
     <section className="content">
+
      {page==='Inicio'&&(
       <>
        <div className="eyebrow">AURA BUSINESS INTELLIGENCE CONSULTANT</div>
@@ -506,7 +575,7 @@ export default function App() {
          <small><Sparkles size={14}/> BUSINESS-TO-TECHNOLOGY TRANSLATION</small>
          <h2>Del problema empresarial<br/>a una solución concreta.</h2>
          <p>AURA te ayuda a descubrir qué necesita realmente una empresa, traducirlo en requisitos estructurados y diseñar un camino tecnológico fundamentado.</p>
-         <button className="primary" onClick={()=>setPage('Business-to-Technology')}>Iniciar un diagnóstico <ArrowRight size={16}/></button>
+         <button className="primary" onClick={()=>newDiagnosis()}>Iniciar un diagnóstico <ArrowRight size={16}/></button>
         </div>
         <div className="bridge">
          <div><BriefcaseBusiness/><small>BUSINESS</small></div>
@@ -515,22 +584,18 @@ export default function App() {
         </div>
        </div>
 
-       <h2 className="section-title">Una consultoría, cuatro etapas</h2>
+       <h2 className="section-title">Estado de tu consultoría</h2>
+
        <div className="steps">
-        {[
-         [MessageSquareText,'01','Descubrir','Entender el negocio y sus objetivos.'],
-         [Layers3,'02','Traducir','Convertir necesidades en requisitos y métricas.'],
-         [Lightbulb,'03','Resolver','Diseñar y ejecutar análisis controlados.'],
-         [Target,'04','Comunicar','Presentar evidencia y recomendaciones.']
-        ].map(([I,n,t,d]:any)=>(
-         <article key={n}><I/><small>{n}</small><h3>{t}</h3><p>{d}</p></article>
-        ))}
+        <article><FileText/><small>TOTAL</small><h3>{diagnoses.length}</h3><p>Diagnósticos registrados</p></article>
+        <article><Activity/><small>PENDIENTES</small><h3>{pending.length}</h3><p>En revisión o corrección</p></article>
+        <article><CheckCircle2/><small>APROBADOS</small><h3>{approved.length}</h3><p>En tu cartera de aprobados</p></article>
        </div>
 
        <div className="panel">
-        <small>TU ACTIVIDAD</small>
-        <h2>{diagnoses.length} diagnósticos registrados</h2>
-        <button onClick={()=>setPage('Historial')}>Consultar historial <ArrowRight size={16}/></button>
+        <small>ACCESO RÁPIDO</small>
+        <h2>Gestioná tus diagnósticos</h2>
+        <button onClick={()=>setPage('Historial')}>Abrir historial <ArrowRight size={16}/></button>
        </div>
       </>
      )}
@@ -539,28 +604,21 @@ export default function App() {
       <>
        <div className="eyebrow">GESTIÓN DE CONSULTORÍA</div>
        <h1>Historial de <em>diagnósticos.</em></h1>
-       <p className="lead">Consultá tus análisis anteriores, revisá sus resultados y conocé el estado de cada diagnóstico.</p>
+       <p className="lead">Todos tus diagnósticos, sus estados y las observaciones registradas.</p>
 
-       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12,margin:'25px 0'}}>
-        <div><b>{diagnoses.length} diagnósticos</b><p style={{fontSize:13,color:'#77838a'}}>Información guardada en tu espacio privado.</p></div>
+       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,margin:'25px 0'}}>
+        <b>{diagnoses.length} diagnósticos registrados</b>
         <button className="primary" onClick={newDiagnosis}>Nuevo diagnóstico <ArrowRight size={16}/></button>
        </div>
 
        {error&&<p className="error" role="alert">{error}</p>}
 
-       {historyLoading?(
-        <div className="panel"><div className="skeleton"/><div className="skeleton"/><div className="skeleton short"/></div>
-       ):diagnoses.length===0?(
-        <div className="empty">
-         <FileText/><h2>Tu historial está vacío</h2>
-         <p>Cuando generes tu primer diagnóstico, aparecerá acá.</p>
-         <button className="primary" onClick={newDiagnosis}>Crear primer diagnóstico</button>
-        </div>
-       ):(
+       {historyLoading?<div className="panel"><div className="skeleton"/><div className="skeleton"/></div>:
+        diagnoses.length===0?<Empty icon={FileText} title="Tu historial está vacío" text="Cuando generes tu primer diagnóstico, aparecerá acá."/>:
         <div style={{display:'grid',gap:14}}>
          {diagnoses.map(item=>(
           <article className="panel" key={item.id}>
-           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap'}}>
+           <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
             <div>
              <small>{item.industry||'Industria no especificada'}</small>
              <h3 style={{margin:'8px 0'}}>{item.company_name}</h3>
@@ -569,11 +627,49 @@ export default function App() {
             <span className="status">{statusLabel(item.status)}</span>
            </div>
            <p>{item.challenge}</p>
+           {item.correction_notes&&(
+            <div className="human"><AlertCircle/><span><b>Observaciones:</b> {item.correction_notes}</span></div>
+           )}
            <button onClick={()=>openDiagnosis(item)}>Abrir diagnóstico <ArrowRight size={16}/></button>
           </article>
          ))}
         </div>
-       )}
+       }
+      </>
+     )}
+
+     {page==='Cartera de aprobados'&&(
+      <>
+       <div className="eyebrow">PORTAFOLIO VALIDADO</div>
+       <h1>Cartera de <em>aprobados.</em></h1>
+       <p className="lead">Diagnósticos que completaron la revisión y fueron aprobados por el consultor.</p>
+
+       <div className="panel" style={{margin:'25px 0'}}>
+        <small>PROYECTOS VALIDADOS</small>
+        <h2>{approved.length} diagnósticos aprobados</h2>
+       </div>
+
+       {historyLoading?<div className="panel"><div className="skeleton"/></div>:
+        approved.length===0?<Empty icon={Archive} title="Todavía no hay aprobados" text="Cuando apruebes un diagnóstico, aparecerá en esta cartera."/>:
+        <div style={{display:'grid',gap:14}}>
+         {approved.map(item=>(
+          <article className="panel" key={item.id}>
+           <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+            <div>
+             <small>{item.industry}</small>
+             <h3>{item.company_name}</h3>
+            </div>
+            <span className="status"><CheckCircle2 size={15}/> Aprobado</span>
+           </div>
+           <p>{item.challenge}</p>
+           <p style={{fontSize:12,color:'#77838a'}}>
+            Aprobado: {item.approved_at?new Date(item.approved_at).toLocaleDateString('es-AR'):'Fecha no disponible'}
+           </p>
+           <button onClick={()=>openDiagnosis(item)}>Consultar diagnóstico <ArrowRight size={16}/></button>
+          </article>
+         ))}
+        </div>
+       }
       </>
      )}
 
@@ -588,8 +684,6 @@ export default function App() {
          <section className="panel">
           <small>ETAPA 01 / DESCUBRIMIENTO</small>
           <h2>Contexto empresarial</h2>
-          <p>Registrá lo que conocés del cliente. AURA organizará esta información en un primer borrador técnico.</p>
-
           <label>Empresa o proyecto
            <input value={company} onChange={e=>setCompany(e.target.value)}/>
           </label>
@@ -613,9 +707,10 @@ export default function App() {
          </section>
 
          <section className="explain">
-          <Layers3/><small>¿QUÉ ES ESTA TRADUCCIÓN?</small>
+          <Layers3/>
+          <small>BUSINESS-TO-TECHNOLOGY</small>
           <h2>El puente entre lo que el negocio necesita y lo que la tecnología puede resolver.</h2>
-          <p>Las empresas describen síntomas, objetivos o frustraciones. La consultoría descubre qué necesitan realmente y convierte eso en un problema abordable con datos y tecnología.</p>
+          <p>AURA transforma desafíos empresariales en problemas estructurados, preguntas analíticas y requisitos tecnológicos.</p>
           <div className="example">
            <small>NECESIDAD DEL CLIENTE</small>
            <b>“Vendemos más, pero ganamos menos.”</b>
@@ -623,21 +718,19 @@ export default function App() {
            <small>TRADUCCIÓN AURA</small>
            <b>Investigar margen por producto, canal, cliente y evolución temporal.</b>
           </div>
-          <p className="human"><ShieldCheck/><span><b>Vos dirigís el proceso.</b> AURA propone una estructura; vos la revisás y decidís qué se aprueba.</span></p>
          </section>
         </div>
        )}
 
        {loading&&(
-        <div className="panel" role="status" aria-live="polite">
+        <div className="panel" role="status">
          <b>AURA está analizando el desafío...</b>
-         <p>Estamos construyendo la traducción empresarial y técnica.</p>
          <div className="skeleton"/><div className="skeleton"/><div className="skeleton short"/>
         </div>
        )}
 
        {result&&(
-        <section ref={resultRef} className="panel results" aria-label="Resultado del diagnóstico">
+        <section ref={resultRef} className="panel results">
          {reviewStatus==='approved'&&!editing?(
           <div style={{textAlign:'center',padding:'35px 15px'}}>
            <div style={{width:64,height:64,borderRadius:'50%',margin:'0 auto 20px',display:'grid',placeItems:'center',background:'#e1f1e8',color:'#24734b'}}>
@@ -645,19 +738,33 @@ export default function App() {
            </div>
            <small>VALIDACIÓN COMPLETADA</small>
            <h2>Diagnóstico aprobado</h2>
-           <p>El diagnóstico de <b>{company}</b> fue aprobado y quedó registrado en AURA.</p>
-           <button className="primary" onClick={newDiagnosis}>Crear otro diagnóstico <ArrowRight size={16}/></button>
+           <p>El diagnóstico de <b>{company}</b> ya forma parte de tu cartera de aprobados.</p>
+           <button className="primary" onClick={()=>setPage('Cartera de aprobados')}>Ir a cartera <ArrowRight size={16}/></button>
+           <button onClick={newDiagnosis}>Crear otro diagnóstico</button>
           </div>
          ):(
           <>
-           {selectedDiagnosis&&<div className="human"><History/><span><b>Diagnóstico recuperado.</b> Estás consultando un registro guardado.</span></div>}
+           {selectedDiagnosis&&<div className="human"><History/><span><b>Diagnóstico recuperado.</b> Registro guardado en Supabase.</span></div>}
+
+           {reviewStatus==='corrections_requested'&&(
+            <div className="human" style={{marginBottom:20}}>
+             <AlertCircle/>
+             <span><b>Correcciones solicitadas.</b> Revisá las observaciones y realizá los cambios necesarios.</span>
+            </div>
+           )}
+
+           {correctionNotes&&reviewStatus==='corrections_requested'&&(
+            <div className="panel" style={{marginBottom:20}}>
+             <small>OBSERVACIONES DEL CONSULTOR</small>
+             <p style={{whiteSpace:'pre-wrap'}}>{correctionNotes}</p>
+            </div>
+           )}
 
            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
             <div>
-             <small>{editing?'MODO DE EDICIÓN':'BORRADOR · REVISIÓN HUMANA'}</small>
+             <small>{editing?'MODO DE EDICIÓN':'DIAGNÓSTICO · REVISIÓN HUMANA'}</small>
              <h2>Diagnóstico y traducción empresarial</h2>
             </div>
-
             {!editing&&(
              <button onClick={startEditing}><Pencil size={16}/> Editar diagnóstico</button>
             )}
@@ -665,23 +772,17 @@ export default function App() {
 
            {editing?(
             <div style={{marginTop:20}}>
-             <div className="human">
-              <Pencil/>
-              <span><b>Edición del diagnóstico.</b> Los cambios se guardarán como una nueva versión sin borrar las anteriores.</span>
-             </div>
+             <div className="human"><Pencil/><span><b>Edición del diagnóstico.</b> Los cambios se guardarán como una nueva versión.</span></div>
 
              <label>Empresa o proyecto
               <input value={editCompany} onChange={e=>setEditCompany(e.target.value)}/>
              </label>
-
              <label>Industria
               <input value={editIndustry} onChange={e=>setEditIndustry(e.target.value)}/>
              </label>
-
              <label>Problema empresarial
               <textarea rows={4} value={editChallenge} onChange={e=>setEditChallenge(e.target.value)}/>
              </label>
-
              <label>Resultado buscado
               <textarea rows={3} value={editOutcome} onChange={e=>setEditOutcome(e.target.value)}/>
              </label>
@@ -689,41 +790,28 @@ export default function App() {
              <h3>Contenido del diagnóstico</h3>
 
              <label>Comprensión del negocio
-              <textarea rows={4} value={editResult.business_summary||''}
-               onChange={e=>setEditResult({...editResult,business_summary:e.target.value})}/>
+              <textarea rows={4} value={editResult.business_summary||''} onChange={e=>setEditResult({...editResult,business_summary:e.target.value})}/>
              </label>
-
              <label>Problema estructurado
-              <textarea rows={4} value={editResult.problem_statement||''}
-               onChange={e=>setEditResult({...editResult,problem_statement:e.target.value})}/>
+              <textarea rows={4} value={editResult.problem_statement||''} onChange={e=>setEditResult({...editResult,problem_statement:e.target.value})}/>
              </label>
-
              <label>Objetivos (uno por línea)
-              <textarea rows={5}
-               value={(editResult.objectives||[]).join('\n')}
-               onChange={e=>setEditResult({...editResult,objectives:e.target.value.split('\n')})}/>
+              <textarea rows={5} value={(editResult.objectives||[]).join('\n')} onChange={e=>setEditResult({...editResult,objectives:e.target.value.split('\n')})}/>
              </label>
-
              <label>Preguntas analíticas (una por línea)
-              <textarea rows={5}
-               value={(editResult.analytical_questions||[]).join('\n')}
-               onChange={e=>setEditResult({...editResult,analytical_questions:e.target.value.split('\n')})}/>
+              <textarea rows={5} value={(editResult.analytical_questions||[]).join('\n')} onChange={e=>setEditResult({...editResult,analytical_questions:e.target.value.split('\n')})}/>
              </label>
-
              <label>Datos necesarios (uno por línea)
-              <textarea rows={5}
-               value={(editResult.data_requirements||[]).join('\n')}
-               onChange={e=>setEditResult({...editResult,data_requirements:e.target.value.split('\n')})}/>
+              <textarea rows={5} value={(editResult.data_requirements||[]).join('\n')} onChange={e=>setEditResult({...editResult,data_requirements:e.target.value.split('\n')})}/>
              </label>
 
              <label>Observaciones de esta edición
-              <textarea rows={3} value={editNotes} onChange={e=>setEditNotes(e.target.value)}
-               placeholder="Describí qué cambiaste y por qué..."/>
+              <textarea rows={3} value={editNotes} onChange={e=>setEditNotes(e.target.value)} placeholder="Describí los cambios realizados..."/>
              </label>
 
              <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:20}}>
               <button className="primary" onClick={saveEdit} disabled={savingEdit}>
-               <Save size={16}/> {savingEdit?'Guardando...':'Guardar nueva versión'}
+               <Save size={16}/>{savingEdit?'Guardando...':'Guardar nueva versión'}
               </button>
               <button onClick={cancelEditing}><X size={16}/> Cancelar</button>
              </div>
@@ -732,10 +820,8 @@ export default function App() {
             <>
              <h3>1. Comprensión del negocio</h3>
              <p>{result.business_summary}</p>
-
              <h3>2. Problema estructurado</h3>
              <p>{result.problem_statement}</p>
-
              <h3>3. Objetivos identificados</h3>
              <ul>{result.objectives?.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>
 
@@ -781,21 +867,45 @@ export default function App() {
               </article>
              ))}
 
-             <h3>Revisión humana</h3>
-             <p>{result.disclaimer||'Este diagnóstico requiere revisión y aprobación del consultor.'}</p>
+             <div className="panel" style={{marginTop:25}}>
+              <small>VALIDACIÓN DEL CONSULTOR</small>
+              <h3>Revisión humana</h3>
+              <p>{result.disclaimer||'Este diagnóstico requiere revisión y aprobación del consultor.'}</p>
 
-             {reviewStatus==='corrections_requested'&&(
-              <p style={{color:'#9a6825'}}><AlertCircle size={16}/> Correcciones solicitadas.</p>
-             )}
-
-             <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:20}}>
-              <button onClick={()=>loadVersions(diagnosisId!)}><History size={16}/> Ver versiones</button>
               {reviewStatus!=='approved'&&(
-               <>
-                <button className="primary" onClick={()=>changeStatus('approved')}><Check size={16}/> Aprobar diagnóstico</button>
-                <button onClick={()=>changeStatus('corrections_requested')}><AlertCircle size={16}/> Solicitar correcciones</button>
-               </>
+               <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:20}}>
+                <button className="primary" onClick={approveDiagnosis}><Check size={16}/> Aprobar diagnóstico</button>
+                <button onClick={()=>{setShowCorrectionForm(!showCorrectionForm);setError('');}}>
+                 <AlertCircle size={16}/> Solicitar correcciones
+                </button>
+               </div>
               )}
+
+              {showCorrectionForm&&(
+               <div className="panel" style={{marginTop:20}}>
+                <small>NUEVA SOLICITUD DE CORRECCIONES</small>
+                <h3>¿Qué necesita corregirse?</h3>
+                <p>Detallá los puntos que deben revisarse. Estas observaciones quedarán guardadas en el diagnóstico y en su historial.</p>
+                <textarea
+                 rows={5}
+                 value={correctionNotes}
+                 onChange={e=>setCorrectionNotes(e.target.value)}
+                 placeholder="Ejemplo: revisar los objetivos, ampliar el análisis de rentabilidad y justificar la selección de herramientas..."
+                />
+                <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:15}}>
+                 <button className="primary" onClick={requestCorrections} disabled={savingCorrection||!correctionNotes.trim()}>
+                  <AlertCircle size={16}/>{savingCorrection?'Registrando...':'Registrar solicitud'}
+                 </button>
+                 <button onClick={()=>setShowCorrectionForm(false)}><X size={16}/> Cancelar</button>
+                </div>
+               </div>
+              )}
+
+              {error&&<p className="error" role="alert">{error}</p>}
+             </div>
+
+             <div style={{marginTop:20}}>
+              <button onClick={()=>loadVersions(diagnosisId!)}><History size={16}/> Consultar historial de versiones</button>
              </div>
 
              {showVersions&&(
@@ -805,17 +915,18 @@ export default function App() {
                 <button onClick={()=>setShowVersions(false)}><X size={16}/></button>
                </div>
 
-               {versionsLoading?<p>Cargando versiones...</p>:versions.length===0?<p>No hay versiones registradas.</p>:(
+               {versionsLoading?<p>Cargando versiones...</p>:
+                versions.length===0?<p>No hay versiones registradas.</p>:
                 <div style={{display:'grid',gap:12}}>
                  {versions.map(v=>(
                   <article className="requirement" key={v.id}>
                    <small>VERSIÓN {v.version_number} · {v.action}</small>
-                   <p>{v.notes||'Sin observaciones.'}</p>
+                   <p style={{whiteSpace:'pre-wrap'}}>{v.notes||'Sin observaciones.'}</p>
                    <p style={{fontSize:12,color:'#77838a'}}>{new Date(v.created_at).toLocaleString('es-AR')}</p>
                   </article>
                  ))}
                 </div>
-               )}
+               }
               </div>
              )}
             </>
@@ -830,18 +941,16 @@ export default function App() {
      )}
 
      {page==='Datos y análisis'&&(
-      <Empty icon={Database} title="El espacio de análisis está preparado"
-       text="La próxima etapa incorporará carga segura de archivos, perfilado, calidad de datos, KPIs y análisis reproducibles."/>
+      <Empty icon={Database} title="El espacio de análisis está preparado" text="La próxima etapa incorporará carga de archivos, perfilado, calidad de datos, KPIs y análisis reproducibles."/>
      )}
 
      {page==='Clientes y proyectos'&&(
-      <Empty icon={BriefcaseBusiness} title="Tu cartera de proyectos empieza acá"
-       text="La gestión persistente de clientes, proyectos, usuarios y permisos se incorporará en la siguiente etapa."/>
+      <Empty icon={BriefcaseBusiness} title="Tu cartera de proyectos empieza acá" text="La gestión de clientes, proyectos y relaciones se incorporará en una siguiente etapa."/>
      )}
 
      <footer>
       AURA · BUSINESS INTELLIGENCE CONSULTANT
-      <span>BUILD 0.5.0 · DEVELOPMENT PREVIEW</span>
+      <span>BUILD 0.6.0 · DEVELOPMENT PREVIEW</span>
      </footer>
     </section>
    </main>
@@ -852,7 +961,9 @@ export default function App() {
 function Empty({icon:Icon,title,text}:any){
  return (
   <div className="empty">
-   <Icon/><h2>{title}</h2><p>{text}</p>
+   <Icon/>
+   <h2>{title}</h2>
+   <p>{text}</p>
    <small>PRÓXIMA ETAPA DE IMPLEMENTACIÓN</small>
   </div>
  );
