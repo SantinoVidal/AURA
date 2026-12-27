@@ -4,24 +4,26 @@ import { Archive, FileText, Plus, Search } from 'lucide-react';
 import { useWorkspace } from '../../data/workspace';
 import { diagnosisStatus, formatDate, type Diagnosis } from '../../data/types';
 import { Badge, Button, EmptyState, PageHeader, Panel, Select, Skeleton, TextInput } from '../../ui';
+import { useI18n } from '../../i18n';
 
 function DiagnosisTable({ items, dateLabel, date }: { items: Diagnosis[]; dateLabel: string; date: (d: Diagnosis) => string | null }) {
+  const { tr } = useI18n();
   const { clientName, projectName } = useWorkspace();
   return (
     <table className="table table-stack">
-      <thead><tr><th>Empresa</th><th>Cliente</th><th>Proyecto</th><th>Estado</th><th>{dateLabel}</th></tr></thead>
+      <thead><tr><th>{tr('Empresa')}</th><th>{tr('Cliente')}</th><th>{tr('Proyecto')}</th><th>{tr('Estado')}</th><th>{dateLabel}</th></tr></thead>
       <tbody>
         {items.map(item => {
           const status = diagnosisStatus(item.status);
           return (
             <tr key={item.id}>
-              <td data-label="Empresa">
+              <td data-label={tr("Empresa")}>
                 <Link className="cell-title" to={`/diagnosticos/${item.id}`}>{item.company_name}</Link>
                 <small>{item.industry || 'Industria sin especificar'}</small>
               </td>
-              <td data-label="Cliente">{clientName(item.client_id)}</td>
-              <td data-label="Proyecto">{projectName(item.project_id)}</td>
-              <td data-label="Estado"><Badge tone={status.tone}>{status.label}</Badge></td>
+              <td data-label={tr("Cliente")}>{clientName(item.client_id)}</td>
+              <td data-label={tr("Proyecto")}>{projectName(item.project_id)}</td>
+              <td data-label={tr("Estado")}><Badge tone={status.tone}>{status.label}</Badge></td>
               <td data-label={dateLabel} className="num">{formatDate(date(item))}</td>
             </tr>
           );
@@ -35,6 +37,7 @@ const matches = (item: Diagnosis, query: string) =>
   `${item.company_name} ${item.industry || ''} ${item.challenge}`.toLowerCase().includes(query.trim().toLowerCase());
 
 export function DiagnosisHistory() {
+  const { tr } = useI18n();
   const { diagnoses, clients, loading } = useWorkspace();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -70,6 +73,7 @@ export function DiagnosisHistory() {
 }
 
 export function ApprovedPortfolio() {
+  const { tr } = useI18n();
   const { diagnoses, loading } = useWorkspace();
   const [query, setQuery] = useState('');
   const approved = diagnoses.filter(d => d.status === 'approved');
