@@ -535,3 +535,24 @@
   }
   .topbar { gap: 12px; padding-inline: 14px; }
 }
+
+
+/* AURA · accesibilidad de controles pequeños en todas las vistas */
+.auth-visibility {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  right: 6px;
+  border-radius: 11px;
+}
+.auth-visibility > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.1;
+}
+.language-switch button {
+  min-width: 38px;
+  min-height: 38px;
+  padding-inline: 7px;
+}
