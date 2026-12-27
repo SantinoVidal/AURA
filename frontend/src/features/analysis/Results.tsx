@@ -1,4 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { Badge, Meter, Panel, Tone } from '../../ui';
 import { formatNumber, priorityLabel, safeArray, type AnalysisResult, type Summary, type ValidationFinding } from './logic';
 
@@ -8,7 +9,8 @@ const SEVERITY: Record<ValidationFinding['severity'], [Tone, string]> = {
 const PRIORITY: Record<string, Tone> = { high: 'danger', medium: 'warning' };
 
 export function Findings({ items }: { items: ValidationFinding[] }) {
-  if (!items.length) return <p className="muted"><CheckCircle2 size={18} aria-hidden /> No se detectaron problemas con las validaciones automáticas.</p>;
+  const { language } = useI18n();
+  if (!items.length) return <p className="muted"><CheckCircle2 size={18} aria-hidden /> {language === 'en' ? 'No issues were detected by automatic validation.' : 'No se detectaron problemas con las validaciones automáticas.'}</p>;
   return (
     <div className="findings">
       {items.map(item => (
@@ -29,18 +31,19 @@ export function Findings({ items }: { items: ValidationFinding[] }) {
 }
 
 export function Quality({ summary }: { summary: Summary }) {
+  const { language } = useI18n();
   const { rowCount, columnCount, missingTotal, profiles, validationFindings } = summary;
   const cells = rowCount * columnCount;
   return (
     <>
-      <Panel title="Completitud por columna" description={`Completitud general: ${cells ? formatNumber(100 * (1 - missingTotal / cells)) : 0}%`}>
+      <Panel title={language === "en" ? "Completeness by column" : "Completitud por columna"} description={`${language === "en" ? "Overall completeness" : "Completitud general"}: ${cells ? formatNumber(100 * (1 - missingTotal / cells)) : 0}%`}>
         {profiles.map(p => (
           <Meter key={p.name} label={p.name} value={rowCount - p.missing} max={rowCount}
             detail={`${formatNumber(rowCount ? 100 * (rowCount - p.missing) / rowCount : 0)}% · ${p.missing} faltantes`} />
         ))}
       </Panel>
-      <Panel title="Hallazgos y validación automática"
-        description="Las filas indicadas corresponden al archivo original, contando el encabezado como fila 1.">
+      <Panel title={language === "en" ? "Findings and automatic validation" : "Hallazgos y validación automática"}
+        description={language === "en" ? "The listed rows refer to the original file, counting the header as row 1." : "Las filas indicadas corresponden al archivo original, contando el encabezado como fila 1."}>
         <Findings items={validationFindings} />
       </Panel>
     </>
@@ -48,15 +51,16 @@ export function Quality({ summary }: { summary: Summary }) {
 }
 
 export function Statistics({ summary }: { summary: Summary }) {
+  const { language } = useI18n();
   const numeric = summary.profiles.filter(p => p.numeric);
   const others = summary.profiles.filter(p => !p.numeric);
   return (
     <>
       {numeric.length > 0 && (
-        <Panel flush title="Columnas numéricas">
+        <Panel flush title={language === "en" ? "Numeric columns" : "Columnas numéricas"}>
           <div className="scroll-x">
             <table className="table">
-              <thead><tr><th>Columna</th>{['Mínimo', 'Máximo', 'Promedio', 'Mediana', 'Suma'].map(h => <th key={h} className="num">{h}</th>)}</tr></thead>
+              <thead><tr><th>Columna</th>{(language === 'en' ? ['Minimum', 'Maximum', 'Average', 'Median', 'Sum'] : ['Mínimo', 'Máximo', 'Promedio', 'Mediana', 'Suma']).map(h => <th key={h} className="num">{h}</th>)}</tr></thead>
               <tbody>{numeric.map(p => (
                 <tr key={p.name}><th scope="row">{p.name}</th>
                   {[p.numeric!.min, p.numeric!.max, p.numeric!.average, p.numeric!.median, p.numeric!.sum].map((v, i) => <td key={i} className="num">{formatNumber(v)}</td>)}
@@ -83,21 +87,22 @@ const LISTS = [
 ] as const;
 
 export function AiReport({ analysis }: { analysis: AnalysisResult }) {
+  const { language } = useI18n();
   return (
     <div className="report">
-      <h3>Resumen ejecutivo</h3>
+      <h3>{language === 'en' ? 'Executive summary' : 'Resumen ejecutivo'}</h3>
       <p className="pre">{String(analysis.executive_summary || analysis.summary || 'No se generó un resumen ejecutivo.')}</p>
 
-      {safeArray(analysis.key_findings).length > 0 && <h3>Hallazgos principales</h3>}
+      {safeArray(analysis.key_findings).length > 0 && <h3>{language === 'en' ? 'Key findings' : 'Hallazgos principales'}</h3>}
       {safeArray(analysis.key_findings).map((item, i) => (
         <article className="requirement" key={i}>
-          <b>{String(item?.title || `Hallazgo ${i + 1}`)}</b> <Badge tone={PRIORITY[item?.importance]}>Importancia: {priorityLabel(item?.importance)}</Badge>
+          <b>{String(item?.title || `Hallazgo ${i + 1}`)}</b> <Badge tone={PRIORITY[item?.importance]}>{language === 'en' ? 'Importance:' : 'Importancia:'} {priorityLabel(item?.importance)}</Badge>
           <p>{String(item?.description || '')}</p>
           {item?.evidence && <small>Evidencia: {String(item.evidence)}</small>}
         </article>
       ))}
 
-      {safeArray(analysis.recommendations).length > 0 && <h3>Recomendaciones</h3>}
+      {safeArray(analysis.recommendations).length > 0 && <h3>{language === 'en' ? 'Recommendations' : 'Recomendaciones'}</h3>}
       {safeArray(analysis.recommendations).map((item, i) => (
         <article className="requirement" key={i}>
           <b>{typeof item === 'string' ? `Recomendación ${i + 1}` : item?.title || `Recomendación ${i + 1}`}</b>{' '}
@@ -110,14 +115,14 @@ export function AiReport({ analysis }: { analysis: AnalysisResult }) {
         const items = safeArray(analysis[key]);
         return items.length > 0 && (
           <section key={key}>
-            <h3>{title}</h3>
+            <h3>{language === 'en' ? ({'Patrones identificados':'Identified patterns','Anomalías detectadas':'Detected anomalies','Calidad de los datos':'Data quality','Oportunidades':'Opportunities','Limitaciones':'Limitations','Próximos pasos':'Next steps'}[title] || title) : title}</h3>
             <ul>{items.map((item, i) => <li key={i}>{typeof item === 'string' ? item : String(item?.description || item?.title || JSON.stringify(item))}</li>)}</ul>
           </section>
         );
       })}
 
       <p className="muted">{String(analysis.disclaimer || 'Análisis generado mediante inteligencia artificial. Validá los resultados antes de tomar decisiones empresariales.')}</p>
-      {analysis.ai_model && <p className="muted">Modelo utilizado: {String(analysis.ai_model)}</p>}
+      {analysis.ai_model && <p className="muted">{language === 'en' ? 'Model used:' : 'Modelo utilizado:'} {String(analysis.ai_model)}</p>}
     </div>
   );
 }
