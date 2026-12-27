@@ -1099,7 +1099,7 @@ export default function App() {
       <main className="aura-main">
         <header className="aura-topbar">
           <div className="aura-breadcrumb"><span>WORKSPACE</span><i>/</i><b>{page}</b></div>
-          <div className="aura-topbar-right"><span className="status"><i />Sistema disponible</span><span className="aura-user-chip">{(user.email || 'A').slice(0,1).toUpperCase()}</span></div>
+          <div className="aura-topbar-right"><span className="status"><i />Sistema disponible</span><span className="aura-user-chip" title={user.email}>{(user.email || 'A').slice(0,1).toUpperCase()}</span><button className="aura-topbar-logout" onClick={logout} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={17}/></button></div>
         </header>
 
         <section key={page} className="content aura-page page-transition">
