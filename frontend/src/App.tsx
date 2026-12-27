@@ -228,9 +228,25 @@ export default function App() {
     setShowVersions(false);
 
     try {
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError) {
+        throw new Error('No se pudo verificar tu sesión.');
+      }
+
+      const accessToken = sessionData.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error('Tu sesión expiró. Volvé a iniciar sesión.');
+      }
+
       const response = await fetch(API + '/api/v1/translation', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`
+        },
         body: JSON.stringify({
           company_name: company,
           industry,
