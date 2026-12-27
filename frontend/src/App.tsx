@@ -1,10 +1,16 @@
 
 import { useState, useRef, useEffect } from 'react';
-import {ArrowRight,BarChart3,BriefcaseBusiness,Check,Database,Layers3,Lightbulb,MessageSquareText,ShieldCheck,Sparkles,Target,FilePenLine,Save,RotateCcw,AlertCircle} from 'lucide-react';
+import {
+  Activity, ArrowRight, BarChart3, BriefcaseBusiness, Check,
+  Database, Layers3, Lightbulb, MessageSquareText, ShieldCheck,
+  Sparkles, Target, LogOut, Chrome, AlertCircle
+} from 'lucide-react';
+import { supabase } from './lib/supabase';
 
-const API=import.meta.env.VITE_API_URL||(import.meta.env.DEV?'http://localhost:8000':'');
-
-export default function App(){
+export default function App() {
+ const [user,setUser]=useState<any>(null);
+ const [authLoading,setAuthLoading]=useState(true);
+ const [loginLoading,setLoginLoading]=useState(false);
  const [page,setPage]=useState('Inicio');
  const [company,setCompany]=useState('Northwind Retail');
  const [industry,setIndustry]=useState('Retail & commerce');
@@ -13,10 +19,26 @@ export default function App(){
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const [result,setResult]=useState<any>(null);
+ const [diagnosisId,setDiagnosisId]=useState<string|null>(null);
+ const [reviewStatus,setReviewStatus]=useState('pending');
  const [completed,setCompleted]=useState(false);
- const [editing,setEditing]=useState(false);
- const [reviewStatus,setReviewStatus]=useState('Pendiente de revisión');
+
  const resultRef=useRef<HTMLElement>(null);
+ const API=import.meta.env.VITE_API_URL||(import.meta.env.DEV?'http://localhost:8000':'');
+
+ useEffect(()=>{
+  supabase.auth.getSession().then(({data})=>{
+   setUser(data.session?.user??null);
+   setAuthLoading(false);
+  });
+
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+   setUser(session?.user??null);
+   setAuthLoading(false);
+  });
+
+  return ()=>subscription.unsubscribe();
+ },[]);
 
  useEffect(()=>{
   if(completed&&result){
@@ -25,15 +47,46 @@ export default function App(){
   }
  },[completed,result]);
 
+ async function login(){
+  setLoginLoading(true);
+  setError('');
+
+  const {error}=await supabase.auth.signInWithOAuth({
+   provider:'google',
+   options:{
+    redirectTo:window.location.origin
+   }
+  });
+
+  if(error){
+   setError(error.message);
+   setLoginLoading(false);
+  }
+ }
+
+ async function logout(){
+  const {error}=await supabase.auth.signOut();
+  if(error)setError(error.message);
+  else{
+   setResult(null);
+   setDiagnosisId(null);
+   setReviewStatus('pending');
+   setPage('Inicio');
+  }
+ }
+
  async function run(){
+  if(!user)return;
+
   setLoading(true);
   setError('');
   setResult(null);
-  setEditing(false);
-  setReviewStatus('Pendiente de revisión');
+  setDiagnosisId(null);
+  setReviewStatus('pending');
+  setCompleted(false);
 
   try{
-   const r=await fetch(API+'/api/v1/translation',{
+   const response=await fetch(API+'/api/v1/translation',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
@@ -43,10 +96,46 @@ export default function App(){
      desired_outcome:outcome
     })
    });
-   const data=await r.json().catch(()=>({}));
-   if(!r.ok)throw new Error(data.error||'Error '+r.status);
+
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'Error '+response.status);
+
+   const {data:saved,error:saveError}=await supabase
+    .from('diagnoses')
+    .insert({
+     owner_id:user.id,
+     company_name:company,
+     industry,
+     challenge,
+     desired_outcome:outcome,
+     result:data,
+     status:'pending'
+    })
+    .select('id')
+    .single();
+
+   if(saveError)throw new Error('El análisis se generó, pero no se pudo guardar: '+saveError.message);
+
    setResult(data);
+   setDiagnosisId(saved.id);
+   setReviewStatus('pending');
    setCompleted(true);
+
+   const {error:versionError}=await supabase
+    .from('diagnosis_versions')
+    .insert({
+     diagnosis_id:saved.id,
+     owner_id:user.id,
+     version_number:1,
+     action:'created',
+     snapshot:data,
+     notes:'Diagnóstico inicial generado por AURA'
+    });
+
+   if(versionError){
+    setError('El diagnóstico quedó guardado, pero no se pudo registrar su primera versión.');
+   }
+
   }catch(e){
    setError(e instanceof Error?e.message:'Error inesperado');
   }finally{
@@ -54,33 +143,51 @@ export default function App(){
   }
  }
 
- function updateResult(field:string,value:any){
-  setResult((current:any)=>({...current,[field]:value}));
- }
+ async function changeStatus(status:string){
+  if(!diagnosisId||!user)return;
 
- function updateArray(field:string,index:number,value:string){
-  setResult((current:any)=>({
-   ...current,
-   [field]:current[field].map((item:any,i:number)=>i===index?value:item)
-  }));
- }
+  setError('');
 
- function updateRequirement(index:number,field:string,value:string){
-  setResult((current:any)=>({
-   ...current,
-   requirements:current.requirements.map((item:any,i:number)=>
-    i===index?{...item,[field]:value}:item
-   )
-  }));
- }
+  const {error:updateError}=await supabase
+   .from('diagnoses')
+   .update({
+    status,
+    approved_at:status==='approved'?new Date().toISOString():null,
+    updated_at:new Date().toISOString()
+   })
+   .eq('id',diagnosisId)
+   .eq('owner_id',user.id);
 
- function updateApproach(index:number,field:string,value:string){
-  setResult((current:any)=>({
-   ...current,
-   proposed_approach:current.proposed_approach.map((item:any,i:number)=>
-    i===index?{...item,[field]:value}:item
-   )
-  }));
+  if(updateError){
+   setError('No se pudo actualizar el estado: '+updateError.message);
+   return;
+  }
+
+  const {data:versions}=await supabase
+   .from('diagnosis_versions')
+   .select('version_number')
+   .eq('diagnosis_id',diagnosisId)
+   .order('version_number',{ascending:false})
+   .limit(1);
+
+  const nextVersion=(versions?.[0]?.version_number||1)+1;
+
+  const {error:versionError}=await supabase
+   .from('diagnosis_versions')
+   .insert({
+    diagnosis_id:diagnosisId,
+    owner_id:user.id,
+    version_number:nextVersion,
+    action:status==='approved'?'approved':'corrections_requested',
+    snapshot:result,
+    notes:status==='approved'?'Aprobado por el consultor':'Correcciones solicitadas por el consultor'
+   });
+
+  if(versionError){
+   setError('El estado se actualizó, pero no se pudo guardar el historial.');
+  }
+
+  setReviewStatus(status);
  }
 
  const nav=[
@@ -90,19 +197,69 @@ export default function App(){
   ['Clientes y proyectos',BriefcaseBusiness]
  ] as const;
 
+ if(authLoading){
+  return <div className="empty"><Activity/><h2>Preparando AURA...</h2></div>;
+ }
+
+ if(!user){
+  return <div style={{
+   minHeight:'100vh',display:'grid',placeItems:'center',
+   background:'#101820',padding:24,color:'#fff'
+  }}>
+   <div style={{
+    width:'100%',maxWidth:430,background:'#192630',
+    border:'1px solid #35434d',borderRadius:18,
+    padding:36,boxSizing:'border-box'
+   }}>
+    <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:42}}>
+     <b style={{
+      width:42,height:42,display:'grid',placeItems:'center',
+      background:'#d5b77a',color:'#101820',fontSize:25,borderRadius:9
+     }}>A</b>
+     <div>
+      <strong style={{fontSize:21,letterSpacing:2}}>AURA</strong>
+      <div style={{fontSize:10,letterSpacing:1.5,color:'#aab6bd'}}>BUSINESS INTELLIGENCE</div>
+     </div>
+    </div>
+
+    <div style={{fontSize:11,letterSpacing:2,color:'#d5b77a'}}>CONSULTANT WORKSPACE</div>
+    <h1 style={{fontSize:34,lineHeight:1.15,margin:'15px 0'}}>Convertí desafíos en decisiones.</h1>
+    <p style={{color:'#b5c0c7',lineHeight:1.7}}>
+     Tu espacio de consultoría para conectar necesidades empresariales con datos y tecnología.
+    </p>
+
+    <button onClick={login} disabled={loginLoading} style={{
+     width:'100%',padding:15,marginTop:25,border:0,borderRadius:8,
+     background:'#d5b77a',color:'#17232b',fontWeight:700,
+     cursor:'pointer',display:'flex',alignItems:'center',
+     justifyContent:'center',gap:10,fontSize:15
+    }}>
+     <Chrome size={19}/>
+     {loginLoading?'Conectando...':'Continuar con Google'}
+    </button>
+
+    {error&&<p role="alert" style={{color:'#ffaaa0',fontSize:13}}>{error}</p>}
+
+    <p style={{fontSize:11,color:'#82919a',marginTop:25,lineHeight:1.6}}>
+     Acceso protegido. Cada usuario tiene sus propios clientes, proyectos y diagnósticos.
+    </p>
+   </div>
+  </div>;
+ }
+
  return <div className="shell">
   <aside className="sidebar">
-   <div className="brand">
-    <b>A</b>
-    <span><strong>AURA</strong><small>BUSINESS INTELLIGENCE</small></span>
-   </div>
+   <div className="brand"><b>A</b><span><strong>AURA</strong><small>BUSINESS INTELLIGENCE</small></span></div>
    <label>CONSULTANT WORKSPACE</label>
-   {nav.map(([n,I])=>(
-    <button key={n} className={page===n?'active':''} onClick={()=>setPage(n)}>
-     <I size={18}/>{n}
+   {nav.map(([n,I])=><button key={n} className={page===n?'active':''} onClick={()=>setPage(n)}><I size={18}/>{n}</button>)}
+   <div className="profile"><ShieldCheck size={15}/> Entorno privado</div>
+   <div style={{padding:15,borderTop:'1px solid #35434d',marginTop:15}}>
+    <small style={{display:'block',color:'#9eabb3',marginBottom:8}}>SESIÓN ACTIVA</small>
+    <div style={{fontSize:12,overflowWrap:'anywhere',marginBottom:12}}>{user.email}</div>
+    <button onClick={logout} style={{display:'flex',alignItems:'center',gap:8}}>
+     <LogOut size={15}/> Cerrar sesión
     </button>
-   ))}
-   <div className="profile"><ShieldCheck size={15}/> Entorno de desarrollo</div>
+   </div>
   </aside>
 
   <main>
@@ -112,7 +269,6 @@ export default function App(){
    </header>
 
    <section className="content">
-
     {page==='Inicio'&&<>
      <div className="eyebrow">AURA BUSINESS INTELLIGENCE CONSULTANT</div>
      <h1>Convertí desafíos en <em>decisiones.</em></h1>
@@ -123,9 +279,7 @@ export default function App(){
        <small><Sparkles size={14}/> BUSINESS-TO-TECHNOLOGY TRANSLATION</small>
        <h2>Del problema empresarial<br/>a una solución concreta.</h2>
        <p>AURA te ayuda a descubrir qué necesita realmente una empresa, traducirlo en requisitos estructurados y diseñar un camino tecnológico fundamentado.</p>
-       <button className="primary" onClick={()=>setPage('Business-to-Technology')}>
-        Iniciar un diagnóstico <ArrowRight size={16}/>
-       </button>
+       <button className="primary" onClick={()=>setPage('Business-to-Technology')}>Iniciar un diagnóstico <ArrowRight size={16}/></button>
       </div>
       <div className="bridge">
        <div><BriefcaseBusiness/><small>BUSINESS</small></div>
@@ -136,9 +290,7 @@ export default function App(){
 
      <h2 className="section-title">Una consultoría, cuatro etapas</h2>
      <div className="steps">
-      {[[MessageSquareText,'01','Descubrir','Entender el negocio y sus objetivos.'],[Layers3,'02','Traducir','Convertir necesidades en requisitos y métricas.'],[Lightbulb,'03','Resolver','Diseñar y ejecutar análisis controlados.'],[Target,'04','Comunicar','Presentar evidencia y recomendaciones.']].map(([I,n,t,d]:any)=>(
-       <article key={n}><I/><small>{n}</small><h3>{t}</h3><p>{d}</p></article>
-      ))}
+      {[[MessageSquareText,'01','Descubrir','Entender el negocio y sus objetivos.'],[Layers3,'02','Traducir','Convertir necesidades en requisitos y métricas.'],[Lightbulb,'03','Resolver','Diseñar y ejecutar análisis controlados.'],[Target,'04','Comunicar','Presentar evidencia y recomendaciones.']].map(([I,n,t,d]:any)=><article key={n}><I/><small>{n}</small><h3>{t}</h3><p>{d}</p></article>)}
      </div>
     </>}
 
@@ -163,6 +315,7 @@ export default function App(){
        <button className="primary wide" disabled={loading||challenge.length<20||outcome.length<10} onClick={run}>
         {loading?'Preparando traducción…':'Generar traducción inicial'} <ArrowRight size={16}/>
        </button>
+
        <p className="hint"><ShieldCheck size={14}/> No incluyas información confidencial en esta versión de desarrollo.</p>
       </section>
 
@@ -171,7 +324,6 @@ export default function App(){
        <small>¿QUÉ ES ESTA TRADUCCIÓN?</small>
        <h2>El puente entre lo que el negocio necesita y lo que la tecnología puede resolver.</h2>
        <p>Las empresas describen síntomas, objetivos o frustraciones. La consultoría descubre qué necesitan realmente y convierte eso en un problema abordable con datos y tecnología.</p>
-
        <div className="example">
         <small>NECESIDAD DEL CLIENTE</small>
         <b>“Vendemos más, pero ganamos menos.”</b>
@@ -179,7 +331,6 @@ export default function App(){
         <small>TRADUCCIÓN AURA</small>
         <b>Investigar margen por producto, canal, cliente y evolución temporal.</b>
        </div>
-
        <p className="human"><ShieldCheck/> <span><b>Vos dirigís el proceso.</b> AURA propone una estructura; vos la revisás, conversás con el cliente y decidís qué se aprueba.</span></p>
       </section>
      </div>
@@ -187,154 +338,86 @@ export default function App(){
      {loading&&<div className="panel" role="status" aria-live="polite">
       <b>AURA está analizando el desafío...</b>
       <p>Estamos construyendo la traducción empresarial y técnica.</p>
-      <div className="skeleton"/>
-      <div className="skeleton"/>
-      <div className="skeleton short"/>
+      <div className="skeleton"/><div className="skeleton"/><div className="skeleton short"/>
      </div>}
 
      {result&&<section ref={resultRef} className="panel results" aria-label="Resultado del diagnóstico">
-
-      <div className="human" role="status" aria-live="polite">
-       <Check size={20}/>
-       <span><b>Diagnóstico completado.</b> AURA terminó el análisis. El resultado está disponible para revisar.</span>
-      </div>
-
-      <small>BORRADOR GENERADO · REVISIÓN HUMANA</small>
-      <h2>Diagnóstico y traducción empresarial</h2>
-
-      <div className="panel">
-       <small>ESTADO DE VALIDACIÓN</small>
-       <h3>{reviewStatus}</h3>
-       {reviewStatus==='Aprobado'&&<p>El consultor validó este diagnóstico.</p>}
-       {reviewStatus==='Necesita correcciones'&&<p>El diagnóstico requiere modificaciones antes de su aprobación.</p>}
-       {reviewStatus==='Pendiente de revisión'&&<p>El diagnóstico está esperando la revisión del consultor.</p>}
-      </div>
-
-      <div className="row" style={{display:'flex',gap:'10px',flexWrap:'wrap',margin:'20px 0'}}>
-       {!editing?(
-        <button className="primary" onClick={()=>setEditing(true)}>
-         <FilePenLine size={16}/> Editar diagnóstico
-        </button>
-       ):(
-        <button className="primary" onClick={()=>setEditing(false)}>
-         <Save size={16}/> Guardar cambios
-        </button>
-       )}
-
-       <button className="primary" disabled={editing} onClick={()=>{
-        setReviewStatus('Aprobado');
-       }}>
-        <Check size={16}/> Aprobar diagnóstico
-       </button>
-
-       <button disabled={editing} onClick={()=>{
-        setReviewStatus('Necesita correcciones');
-        setEditing(true);
-       }}>
-        <RotateCcw size={16}/> Solicitar correcciones
-       </button>
-      </div>
-
-      {editing&&<p className="hint"><AlertCircle size={15}/> Modo edición activo. Modificá los campos y guardá los cambios antes de aprobar.</p>}
-
-      <h3>1. Comprensión del negocio</h3>
-      {editing?
-       <textarea rows={5} value={result.business_summary||''} onChange={e=>updateResult('business_summary',e.target.value)}/>:
-       <p>{result.business_summary}</p>
-      }
-
-      <h3>2. Problema estructurado</h3>
-      {editing?
-       <textarea rows={5} value={result.problem_statement||''} onChange={e=>updateResult('problem_statement',e.target.value)}/>:
-       <p>{result.problem_statement}</p>
-      }
-
-      <h3>3. Objetivos identificados</h3>
-      {result.objectives?.map((item:string,i:number)=>(
-       editing?
-        <textarea key={i} rows={2} value={item} onChange={e=>updateArray('objectives',i,e.target.value)}/>:
-        <li key={i}>{item}</li>
-      ))}
-
-      <div className="columns">
-       <div>
-        <h3>4. Preguntas analíticas</h3>
-        {result.analytical_questions?.map((item:string,i:number)=>(
-         editing?
-          <textarea key={i} rows={2} value={item} onChange={e=>updateArray('analytical_questions',i,e.target.value)}/>:
-          <li key={i}>{item}</li>
-        ))}
+      {reviewStatus==='approved'?(
+       <div style={{textAlign:'center',padding:'35px 15px'}}>
+        <div style={{
+         width:64,height:64,borderRadius:'50%',margin:'0 auto 20px',
+         display:'grid',placeItems:'center',background:'#e1f1e8',color:'#24734b'
+        }}><Check size={32}/></div>
+        <small>VALIDACIÓN COMPLETADA</small>
+        <h2>Diagnóstico aprobado</h2>
+        <p>El diagnóstico de <b>{company}</b> fue aprobado y quedó registrado en AURA.</p>
+        <p style={{fontSize:13,color:'#7a858c'}}>Ya no requiere acciones de revisión.</p>
+        <button className="primary" onClick={()=>{
+         setResult(null);setDiagnosisId(null);setReviewStatus('pending');
+        }}>Crear otro diagnóstico <ArrowRight size={16}/></button>
        </div>
-       <div>
-        <h3>5. Datos necesarios</h3>
-        {result.data_requirements?.map((item:string,i:number)=>(
-         editing?
-          <textarea key={i} rows={2} value={item} onChange={e=>updateArray('data_requirements',i,e.target.value)}/>:
-          <li key={i}>{item}</li>
+      ):(
+       <>
+        <div className="human">
+         <Check size={20}/>
+         <span><b>Diagnóstico completado.</b> AURA terminó el análisis. El resultado está disponible para revisar.</span>
+        </div>
+
+        <small>BORRADOR GENERADO · REVISIÓN HUMANA PENDIENTE</small>
+        <h2>Diagnóstico y traducción empresarial</h2>
+
+        <h3>1. Comprensión del negocio</h3><p>{result.business_summary}</p>
+        <h3>2. Problema estructurado</h3><p>{result.problem_statement}</p>
+        <h3>3. Objetivos identificados</h3>
+        <ul>{result.objectives?.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul>
+
+        <div className="columns">
+         <div><h3>4. Preguntas analíticas</h3><ul>{result.analytical_questions?.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div>
+         <div><h3>5. Datos necesarios</h3><ul>{result.data_requirements?.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div>
+        </div>
+
+        <h3>6. Propuesta de trabajo</h3>
+        {Array.isArray(result.proposed_approach)&&result.proposed_approach.map((step:any,i:number)=>(
+         <article className="requirement" key={i}><small>ETAPA {i+1}</small><b>{step.title||step.phase||`Etapa ${i+1}`}</b><p>{step.description||step.detail||step.objective||""}</p></article>
         ))}
-       </div>
-      </div>
 
-      <h3>6. Propuesta de trabajo</h3>
-      {Array.isArray(result.proposed_approach)&&result.proposed_approach.map((step:any,i:number)=>(
-       <article className="requirement" key={i}>
-        <small>ETAPA {i+1}</small>
-        {editing?<>
-         <textarea rows={2} value={step.title||step.phase||''} onChange={e=>updateApproach(i,'title',e.target.value)}/>
-         <textarea rows={3} value={step.description||step.detail||step.objective||''} onChange={e=>updateApproach(i,'description',e.target.value)}/>
-        </>:<>
-         <b>{step.title||step.phase||`Etapa ${i+1}`}</b>
-         <p>{step.description||step.detail||step.objective||''}</p>
-        </>}
-       </article>
-      ))}
+        <h3>7. Supuestos y brechas</h3>
+        <ul>{result.assumptions_and_gaps?.map((item:any,i:number)=><li key={i}>{typeof item==="string"?item:item.description||item.assumption||JSON.stringify(item)}</li>)}</ul>
 
-      <h3>7. Supuestos y brechas</h3>
-      {result.assumptions_and_gaps?.map((item:any,i:number)=>(
-       editing?
-        <textarea key={i} rows={2} value={typeof item==='string'?item:item.description||item.assumption||''} onChange={e=>updateArray('assumptions_and_gaps',i,e.target.value)}/>:
-        <li key={i}>{typeof item==='string'?item:item.description||item.assumption||JSON.stringify(item)}</li>
-      ))}
+        <h3>8. Requisitos identificados</h3>
+        {result.requirements?.map((item:any,i:number)=>(
+         <article className="requirement" key={item.id||i}><small>{item.id} · {item.category} · Prioridad: {item.priority||"Por definir"}</small><b>{item.title}</b><p>{item.description}</p></article>
+        ))}
 
-      <h3>8. Requisitos identificados</h3>
-      {result.requirements?.map((item:any,i:number)=>(
-       <article className="requirement" key={item.id||i}>
-        <small>{item.id} · {item.category} · Prioridad: {item.priority||'Por definir'}</small>
-        {editing?<>
-         <label>Título<textarea rows={2} value={item.title||''} onChange={e=>updateRequirement(i,'title',e.target.value)}/></label>
-         <label>Descripción<textarea rows={3} value={item.description||''} onChange={e=>updateRequirement(i,'description',e.target.value)}/></label>
-        </>:<>
-         <b>{item.title}</b>
-         <p>{item.description}</p>
-        </>}
-       </article>
-      ))}
-
-      <div className="human">
-       <h3>Validación del consultor</h3>
-       <p>{result.disclaimer||'Este diagnóstico es una propuesta generada por IA y requiere revisión y aprobación del consultor.'}</p>
-       <b>Estado actual: {reviewStatus}.</b>
-      </div>
-
-      <p className="hint">Los cambios de esta versión se mantienen mientras dure la sesión. La persistencia en una base de datos se incorporará posteriormente.</p>
+        <div className="panel" style={{marginTop:25}}>
+         <small>VALIDACIÓN DEL CONSULTOR</small>
+         <h3>Revisión humana</h3>
+         <p>{result.disclaimer||"Este diagnóstico es una propuesta generada por IA y requiere revisión y aprobación del consultor."}</p>
+         {reviewStatus==='corrections_requested'&&
+          <p style={{color:'#9a6825'}}><AlertCircle size={16}/> Correcciones solicitadas. El diagnóstico sigue pendiente de revisión.</p>
+         }
+         <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:20}}>
+          <button className="primary" onClick={()=>changeStatus('approved')}><Check size={16}/> Aprobar diagnóstico</button>
+          <button onClick={()=>changeStatus('corrections_requested')}><AlertCircle size={16}/> Solicitar correcciones</button>
+         </div>
+        </div>
+       </>
+      )}
      </section>}
     </>}
 
     {page==='Datos y análisis'&&<Empty icon={Database} title="El espacio de análisis está preparado" text="La próxima etapa incorporará carga segura de archivos, perfilado, calidad de datos, KPIs y análisis reproducibles."/>}
-
     {page==='Clientes y proyectos'&&<Empty icon={BriefcaseBusiness} title="Tu cartera de proyectos empieza acá" text="La gestión persistente de clientes, proyectos, usuarios y permisos se incorporará en la siguiente etapa."/>}
 
-    <footer>AURA · BUSINESS INTELLIGENCE CONSULTANT <span>BUILD 0.1.0 · DEVELOPMENT PREVIEW</span></footer>
+    <footer>AURA · BUSINESS INTELLIGENCE CONSULTANT <span>BUILD 0.2.0 · DEVELOPMENT PREVIEW</span></footer>
    </section>
   </main>
- </div>
+ </div>;
 }
 
 function Empty({icon:Icon,title,text}:any){
  return <div className="empty">
-  <Icon/>
-  <h2>{title}</h2>
-  <p>{text}</p>
+  <Icon/><h2>{title}</h2><p>{text}</p>
   <small>PRÓXIMA ETAPA DE IMPLEMENTACIÓN</small>
- </div>
+ </div>;
 }
