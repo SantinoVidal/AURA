@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Chrome, Database, FileText, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Button, ErrorState } from '../../ui';
+import Brand from '../../ui/Brand';
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
@@ -20,7 +21,7 @@ export default function Login() {
   return (
     <main className="login">
       <section className="login-story">
-        <span className="brand"><span className="brand-mark">A</span>AURA</span>
+        <Brand size="large" />
         <div>
           <h1>Del problema de negocio a una decisión con fundamento.</h1>
           <ul>
