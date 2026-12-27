@@ -12,6 +12,8 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field, field_validator
 
 APP_ENV = os.getenv("AURA_ENV", "development").lower()
+if APP_ENV in {"production", "prod"}:
+    raise RuntimeError("The local FastAPI service is not approved for production exposure.")
 MAX_UPLOAD_MB = min(max(int(os.getenv("MAX_UPLOAD_MB", "15")), 1), 25)
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 MAX_CSV_ROWS = 100_000
@@ -45,7 +47,7 @@ app.add_middleware(
 )
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["localhost", "127.0.0.1", "api", "testserver"]
+    allowed_hosts=["localhost", "127.0.0.1", "api"]
 )
 
 _request_windows = defaultdict(list)
