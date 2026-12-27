@@ -18,8 +18,8 @@ export function Findings({ items }: { items: ValidationFinding[] }) {
           <summary><Badge tone={SEVERITY[item.severity][0]}>{SEVERITY[item.severity][1]}</Badge>{item.title}</summary>
           <p>{item.description}</p>
           <dl className="facts">
-            <dt>{language === 'en' ? 'Affected rows' : 'Filas afectadas'}</dt><dd>{item.rows || 'No identificadas'}</dd>
-            <dt>{language === 'en' ? 'Columns' : 'Columnas'}</dt><dd>{item.columns || 'No identificadas'}</dd>
+            <dt>{language === 'en' ? 'Affected rows' : 'Filas afectadas'}</dt><dd>{item.rows || (language === 'en' ? 'Not identified' : 'No identificadas')}</dd>
+            <dt>{language === 'en' ? 'Columns' : 'Columnas'}</dt><dd>{item.columns || (language === 'en' ? 'Not identified' : 'No identificadas')}</dd>
             <dt>{language === 'en' ? 'Evidence' : 'Evidencia'}</dt><dd>{item.evidence}</dd>
             <dt>{language === 'en' ? 'Impact' : 'Impacto'}</dt><dd>{item.impact}</dd>
             <dt>{language === 'en' ? 'Recommended action' : 'Acción recomendada'}</dt><dd>{item.action}</dd>
@@ -72,7 +72,7 @@ export function Statistics({ summary }: { summary: Summary }) {
       )}
       <div className="columns-auto">
         {others.map(p => (
-          <Panel key={p.name} title={p.name} description={`${p.type} · ${p.unique} {language === 'en' ? 'unique values' : 'valores únicos'}`}>
+          <Panel key={p.name} title={p.name} description={`${p.type} · ${p.unique} ${language === 'en' ? 'unique values' : 'valores únicos'}`}>
             {p.categories?.map(c => <Meter key={c.value} label={c.value} value={c.count} max={p.categories![0].count} detail={formatNumber(c.count)} />)}
           </Panel>
         ))}
@@ -91,7 +91,7 @@ export function AiReport({ analysis }: { analysis: AnalysisResult }) {
   return (
     <div className="report">
       <h3>{language === 'en' ? 'Executive summary' : 'Resumen ejecutivo'}</h3>
-      <p className="pre">{String(analysis.executive_summary || analysis.summary || 'No se generó un resumen ejecutivo.')}</p>
+      <p className="pre">{String(analysis.executive_summary || analysis.summary || (language === 'en' ? 'No executive summary was generated.' : 'No se generó un resumen ejecutivo.'))}</p>
 
       {safeArray(analysis.key_findings).length > 0 && <h3>{language === 'en' ? 'Key findings' : 'Hallazgos principales'}</h3>}
       {safeArray(analysis.key_findings).map((item, i) => (
@@ -121,7 +121,7 @@ export function AiReport({ analysis }: { analysis: AnalysisResult }) {
         );
       })}
 
-      <p className="muted">{String(analysis.disclaimer || 'Análisis generado mediante inteligencia artificial. Validá los resultados antes de tomar decisiones empresariales.')}</p>
+      <p className="muted">{String(analysis.disclaimer || (language === 'en' ? 'Analysis generated with artificial intelligence. Validate the results before making business decisions.' : 'Análisis generado mediante inteligencia artificial. Validá los resultados antes de tomar decisiones empresariales.'))}</p>
       {analysis.ai_model && <p className="muted">{language === 'en' ? 'Model used:' : 'Modelo utilizado:'} {String(analysis.ai_model)}</p>}
     </div>
   );
